@@ -5,9 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0D0F2E">
 <title>Espace Maths — Gestion des élèves</title>
-<link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Espace%20Maths%22,%22short_name%22:%22Espace%20Maths%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%230D0F2E%22,%22theme_color%22:%22%230D0F2E%22}">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Espace Maths">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -241,6 +247,61 @@
     .auth-card{ padding:30px 22px; }
     .search-input{ min-width:0; width:100%; }
   }
+
+  /* ====== CRÉATIF : manuscrit, doodles, portrait ====== */
+  :root{ --hand:"Caveat","Segoe Print","Comic Sans MS",cursive; }
+  .hand{ font-family:var(--hand); font-weight:700; letter-spacing:.01em; }
+  body::after{ content:""; position:fixed; right:-30px; bottom:-20px; width:520px; height:360px; pointer-events:none; z-index:0; opacity:.55;
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='360' fill='none' stroke='%238B7BFF' stroke-opacity='.28' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M40 300 C120 120 220 120 300 300 S460 330 500 220'/><path d='M40 300 H500 M40 300 V40' stroke-opacity='.18'/><text x='300' y='70' font-family='Georgia' font-size='34' fill='%23FF6FB5' fill-opacity='.3' stroke='none'>f(x) = x² − 3x</text><text x='70' y='120' font-family='Georgia' font-size='26' fill='%232FE3C2' fill-opacity='.3' stroke='none'>∑ uₙ</text><circle cx='300' cy='300' r='7'/><path d='M390 120 l22 -22 m-22 0 l22 22'/></svg>") no-repeat right bottom/contain; }
+  .main, .sidebar{ position:relative; z-index:1; }
+  .page-head h1::after{ width:92px; height:10px; border-radius:0; background:none;
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='92' height='10' viewBox='0 0 92 10' fill='none'><path d='M2 6 C12 0 18 10 28 5 S44 1 54 6 72 9 90 3' stroke='%23FF6FB5' stroke-width='3.2' stroke-linecap='round'/></svg>") no-repeat left center/contain; }
+  .stat-card{ transition:transform .25s ease, box-shadow .25s ease; }
+  .cards-row .stat-card:nth-child(odd){ transform:rotate(-1.2deg); }
+  .cards-row .stat-card:nth-child(even){ transform:rotate(1deg); }
+  .stat-card:hover{ transform:rotate(0) translateY(-5px) scale(1.02) !important; box-shadow:0 18px 40px rgba(4,5,30,.55); }
+  .stat-card::before{ content:""; position:absolute; top:-9px; left:50%; width:54px; height:18px; margin-left:-27px; border-radius:4px;
+    background:rgba(255,255,255,.28); transform:rotate(-3deg); }
+
+  .portrait{ position:relative; flex-shrink:0; width:150px; height:150px; }
+  .portrait img{ width:100%; height:100%; object-fit:cover; display:block; 
+    border-radius:50%; background:transparent;
+    box-shadow:0 14px 30px rgba(4,5,30,.5), 0 0 0 5px rgba(255,255,255,.18); transform:rotate(-3deg); transition:transform .3s; }
+  .portrait:hover img{ transform:rotate(3deg) scale(1.05); }
+  .portrait::after{ content:"✨"; position:absolute; right:-8px; bottom:2px; font-size:1.7rem; transform:rotate(12deg); }
+  .portrait.sm{ width:74px; height:74px; } .portrait.sm img{ box-shadow:0 8px 18px rgba(4,5,30,.5), 0 0 0 3px rgba(255,255,255,.18); }
+  .portrait.sm::after{ font-size:1rem; right:-6px; }
+  .hero-row{ display:flex; align-items:center; gap:26px; position:relative; z-index:1; }
+  .hero-row > div:last-child{ min-width:0; }
+  .hero .hand-note{ font-family:var(--hand); font-size:1.5rem; color:var(--accent); line-height:1; margin-bottom:6px; transform:rotate(-2deg); display:inline-block; }
+  .auth-prof{ display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  .auth-prof .hand{ font-size:1.35rem; color:var(--accent); line-height:1.05; }
+  .auth-prof small{ display:block; color:var(--chalk-dim); font-family:var(--sans); font-weight:500; font-size:.78rem; margin-top:4px; }
+  .who-row{ display:flex; align-items:center; gap:12px; }
+
+  .install-card{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:16px 18px; margin-bottom:22px; border-radius:18px;
+    background:linear-gradient(120deg, rgba(47,227,194,.18), rgba(139,123,255,.2)); border:1.5px dashed rgba(47,227,194,.7); }
+  .install-card img{ width:46px; height:46px; border-radius:12px; }
+  .install-card .it{ flex:1; min-width:200px; font-size:.9rem; color:var(--chalk); line-height:1.5; }
+  .install-card .it b{ font-family:var(--hand); font-size:1.3rem; color:var(--teal); display:block; line-height:1.1; }
+  .install-card .btn{ width:auto; }
+  .install-card .x{ background:none; border:none; color:var(--chalk-dim); font-size:1.1rem; padding:4px 8px; }
+
+  @media (max-width:760px){
+    .sidebar{ padding-top:calc(10px + env(safe-area-inset-top)); }
+    .main{ padding-bottom:calc(50px + env(safe-area-inset-bottom)); }
+    .portrait{ width:104px; height:104px; }
+    .hero-row{ flex-direction:column; align-items:flex-start; gap:14px; }
+    .portrait{ width:96px; height:96px; }
+    .hero h2{ font-size:1.25rem; }
+    .cards-row .stat-card:nth-child(n){ transform:none; }
+    .cards-row{ grid-template-columns:1fr 1fr; gap:12px; }
+    .stat-card{ padding:16px 14px 14px; }
+    .stat-num{ font-size:1.5rem; }
+    .stat-label{ font-size:.78rem; }
+    .install-card{ padding:12px 14px; }
+    body::after{ width:300px; height:210px; opacity:.4; }
+  }
   @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
 </style>
 </head>
@@ -284,6 +345,37 @@ const NIVEAUX = [
 ];
 const GROUP_COLORS = ["#8B7BFF","#FF6FB5","#2FE3C2","#FFC857","#5CC8FF","#FF8A5B"];
 function groupColor(key){ let h=0; for(const c of String(key)) h=(h*31+c.charCodeAt(0))>>>0; return GROUP_COLORS[h%GROUP_COLORS.length]; }
+
+/* ============================================================
+   APPLICATION INSTALLABLE (PWA)
+   ============================================================ */
+let deferredInstall = null;
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+window.addEventListener("beforeinstallprompt", (e)=>{ e.preventDefault(); deferredInstall = e; document.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot); });
+window.addEventListener("appinstalled", ()=>{ deferredInstall = null; document.querySelectorAll("[data-install-slot]").forEach(el=>el.innerHTML=""); });
+if("serviceWorker" in navigator){ window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }); }
+
+function installSlotHTML(){ return isStandalone() ? "" : `<div data-install-slot></div>`; }
+function fillInstallSlot(el){
+  if(isStandalone() || sessionStorageSafe("get","hideInstall")){ el.innerHTML=""; return; }
+  const ua = navigator.userAgent;
+  const isIOS = /iphone|ipad|ipod/i.test(ua);
+  let text, btn = "";
+  if(deferredInstall){
+    text = `<b>Installe l'application ✨</b>Ajoute Espace Maths sur ton écran d'accueil, comme une vraie app.`;
+    btn = `<button class="btn btn-primary" data-do-install>📲 Installer</button>`;
+  } else if(isIOS){
+    text = `<b>Installe l'application ✨</b>Dans Safari : touche <strong>Partager</strong> (le carré avec la flèche ⬆️) puis <strong>« Sur l'écran d'accueil »</strong>.`;
+  } else {
+    text = `<b>Installe l'application ✨</b>Dans le menu du navigateur (⋮), choisis <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong>.`;
+  }
+  el.innerHTML = `<div class="install-card"><img src="icon-192.png" alt=""><div class="it">${text}</div>${btn}<button class="x" data-hide-install title="Masquer">✕</button></div>`;
+  const b = el.querySelector("[data-do-install]");
+  if(b) b.onclick = async ()=>{ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; el.innerHTML=""; };
+  el.querySelector("[data-hide-install]").onclick = ()=>{ sessionStorageSafe("set","hideInstall"); el.innerHTML=""; };
+}
+function sessionStorageSafe(op,key){ try{ if(op==="get") return localStorage.getItem(key)==="1"; localStorage.setItem(key,"1"); }catch(e){ return false; } }
+
 function niveauInfo(label){ return NIVEAUX.find(n=>n.label===label); }
 
 const app = document.getElementById("app");
@@ -339,7 +431,10 @@ function renderAuth(){
     <span class="glyph" style="font-size:8rem; left:12%; bottom:6%; --r:6deg; animation-delay:-5s;">√</span>
     <span class="glyph" style="font-size:9rem; right:10%; bottom:8%; --r:-6deg; animation-delay:-2s;">∫</span>
     <div class="auth-card">
-      <div class="auth-logo">π</div>
+      <div class="auth-prof">
+        <div class="portrait sm"><img src="ahmed-clipart.png" alt="Ahmed Khemir"></div>
+        <div class="hand">Les maths avec<br>Ahmed Khemir<small>Professeur de mathématiques · Korba</small></div>
+      </div>
       <div class="auth-mark">Espace Maths</div>
       <div class="auth-sub" id="auth-sub">Connecte-toi pour continuer</div>
       <div id="auth-msg"></div>
@@ -459,7 +554,7 @@ async function renderShell(){
           ${nav.map(n => `<button class="nav-item ${state.route===n.id?'active':''}" data-route="${n.id}"><span>${n.icon}</span> ${n.label} <span class="nav-badge" data-badge="${n.id}" style="display:none; margin-left:auto; background:var(--danger); color:#fff; font-size:0.68rem; border-radius:10px; padding:1px 7px;"></span></button>`).join("")}
         </div>
         <div class="sidebar-foot">
-          <div class="who"><strong>${state.profile.full_name}</strong><br><span style="opacity:0.7">${isProf?"Professeur":"Élève"}</span></div>
+          <div class="who"><div class="who-row">${isProf?`<div class="portrait sm" style="width:46px;height:46px;"><img src="ahmed-clipart.png" alt=""></div>`:""}<div><strong>${state.profile.full_name}</strong><br><span style="opacity:0.7">${isProf?"Professeur":"Élève"}</span></div></div></div>
         </div>
       </aside>
       <main class="main" id="main"></main>
@@ -549,6 +644,7 @@ async function renderProfDashboard(main){
 
   main.innerHTML = `
     <div class="page-head"><div><h1>Tableau de bord</h1><div class="page-sub">Vue d'ensemble de ton activité</div></div></div>
+    ${installSlotHTML()}
     <div class="cards-row">
       <div class="stat-card" data-glyph="π"><div class="stat-num">${nbEleves ?? 0}</div><div class="stat-label">Élèves actifs</div></div>
       <div class="stat-card" data-glyph="∑"><div class="stat-num">${fmtMoney(totalMois)}</div><div class="stat-label">Encaissé (30j)</div></div>
@@ -557,9 +653,15 @@ async function renderProfDashboard(main){
     </div>
     <div class="hero">
       <span class="glyph">∫</span>
-      <h2>Bienvenue, ${state.profile.full_name || "Professeur"} 👋</h2>
-      <p>Gère tes élèves, suis les séances et paiements (tous les 4 séances), note les absences, publie des ressources de cours et discute avec tes élèves.</p>
-      <div class="quick">
+      <div class="hero-row">
+        <div class="portrait"><img src="ahmed-clipart.png" alt="Ahmed Khemir"></div>
+        <div>
+          <div class="hand-note">Bonjour, prof ! ✏️</div>
+          <h2>Bienvenue, ${state.profile.full_name || "Professeur"} 👋</h2>
+          <p>Gère tes élèves, suis les séances et paiements (tous les 4 séances), note les absences, publie des ressources de cours et discute avec tes élèves.</p>
+        </div>
+      </div>
+      <div class="quick" style="margin-top:20px;">
         <button class="btn" data-go="students">🎓 Mes élèves</button>
         <button class="btn" data-go="payments">💳 Paiements</button>
         <button class="btn" data-go="resources">📚 Ressources</button>
@@ -567,16 +669,24 @@ async function renderProfDashboard(main){
     </div>
   `;
   main.querySelectorAll("[data-go]").forEach(b=> b.onclick = ()=>{ state.route = b.dataset.go; render(); });
+  main.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot);
 }
 
 async function renderEleveDashboard(main){
   main.innerHTML = `
     <div class="page-head"><div><h1>Mon espace</h1><div class="page-sub">Bienvenue, ${state.profile.full_name}</div></div></div>
+    ${installSlotHTML()}
     <div class="hero">
       <span class="glyph">π</span>
-      <h2>Salut ${state.profile.full_name || ""} 👋</h2>
-      <p>Consulte tes séances, tes paiements, les ressources de cours de ton niveau et discute avec ton professeur.</p>
-      <div class="quick">
+      <div class="hero-row">
+        <div class="portrait"><img src="ahmed-clipart.png" alt="Ahmed Khemir, ton professeur"></div>
+        <div>
+          <div class="hand-note">Ton prof t'attend ! ✏️</div>
+          <h2>Salut ${state.profile.full_name || ""} 👋</h2>
+          <p>Consulte tes séances, tes paiements, les ressources de cours de ton niveau et discute avec ton professeur <strong>Ahmed Khemir</strong>.</p>
+        </div>
+      </div>
+      <div class="quick" style="margin-top:20px;">
         <button class="btn" data-go="my-sessions">⏱️ Mes séances</button>
         <button class="btn" data-go="my-payments">💳 Paiements</button>
         <button class="btn" data-go="resources">📚 Ressources</button>
@@ -585,6 +695,7 @@ async function renderEleveDashboard(main){
     </div>
   `;
   main.querySelectorAll("[data-go]").forEach(b=> b.onclick = ()=>{ state.route = b.dataset.go; render(); });
+  main.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot);
 }
 
 /* ============================================================
