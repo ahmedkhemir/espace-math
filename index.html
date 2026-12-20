@@ -302,7 +302,60 @@
     .install-card{ padding:12px 14px; }
     body::after{ width:300px; height:210px; opacity:.45; }
   }
-  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+
+  /* --- avatars, fiche élève, profil, fil d'infos --- */
+  .main-wrap{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .avatar{ display:inline-flex; align-items:center; justify-content:center; border-radius:50%; overflow:hidden; color:#fff; font-weight:800; font-family:var(--sans, inherit); flex-shrink:0; box-shadow:0 0 0 2px #fff, 0 3px 8px rgba(0,0,0,.18); vertical-align:middle; }
+  .avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .who-av{ cursor:pointer; display:inline-flex; } .hero-av{ cursor:pointer; margin-right:6px; }
+  .name-link{ display:flex; align-items:center; gap:10px; background:none; border:none; padding:2px 6px 2px 2px; border-radius:12px; cursor:pointer; text-align:left; color:inherit; font:inherit; transition:background .15s; }
+  .name-link:hover{ background:rgba(14,90,74,.09); }
+  .name-link .nl-text{ display:flex; flex-direction:column; } .name-link small{ font-size:.75rem; color:var(--chalk-dim); margin-top:1px; font-weight:400; }
+  .name-link strong{ color:var(--green); text-decoration:underline; text-decoration-color:rgba(224,165,38,.7); text-underline-offset:3px; }
+  .modal.modal-wide{ max-width:720px; }
+  .sc-head{ display:flex; align-items:center; gap:16px; margin-bottom:16px; }
+  .sc-tags{ display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .sc-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .sc-box{ background:rgba(14,90,74,.05); border:1px solid rgba(14,90,74,.12); border-radius:16px; padding:14px 16px; }
+  .sc-box h3{ font-size:.95rem; margin-bottom:8px; color:var(--green); }
+  .sc-line{ display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px dashed rgba(14,90,74,.15); font-size:.88rem; }
+  .sc-line span{ color:var(--chalk-dim); } .sc-line a{ color:var(--green); }
+  .sc-notes{ margin-top:10px; font-size:.84rem; background:#FFF6DC; border-radius:10px; padding:8px 10px; }
+  .sc-counter{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .sc-count{ display:flex; flex-direction:column; align-items:center; text-align:center; font-size:.75rem; color:var(--chalk-dim); }
+  .sc-count .tag{ font-size:1.6rem !important; padding:4px 18px; }
+  .sc-sub{ margin:10px 0 4px; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--chalk-dim); font-weight:700; }
+  .sc-mini{ display:flex; justify-content:space-between; gap:8px; font-size:.82rem; padding:3px 0; } .sc-empty{ font-size:.82rem; color:var(--chalk-dim); }
+  .sc-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; justify-content:flex-end; }
+  .profile-card{ padding:0; overflow:hidden; max-width:560px; }
+  .profile-cover{ height:130px; background:linear-gradient(120deg,#0E5A4A,#0E8F73 55%,#E0A526); }
+  .profile-body{ padding:0 22px 24px; text-align:center; }
+  .profile-av-wrap{ position:relative; display:inline-block; margin-top:-66px; }
+  .profile-av-wrap .avatar{ box-shadow:0 0 0 5px #fff, 0 8px 20px rgba(0,0,0,.2); }
+  .profile-cam{ position:absolute; right:2px; bottom:4px; width:38px; height:38px; border-radius:50%; border:3px solid #fff; background:#E4E6EB; font-size:1.05rem; cursor:pointer; }
+  .profile-name{ margin-top:10px; } .profile-sub{ color:var(--chalk-dim); font-size:.9rem; margin-top:4px; }
+  .profile-actions{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:16px 0 4px; }
+  .profile-info{ margin-top:14px; text-align:left; }
+  .profile-info div{ display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px dashed rgba(14,90,74,.15); font-size:.9rem; }
+  .profile-info span{ color:var(--chalk-dim); }
+  .ticker{ display:flex; align-items:stretch; background:#0B3D33; color:#fff; border-bottom:3px solid var(--gold); overflow:hidden; font-size:.95rem; position:relative; z-index:5; }
+  .panel .ticker{ border-radius:12px; border-bottom-width:3px; }
+  .tk-label{ background:#C2412D; color:#fff; font-weight:800; letter-spacing:.06em; padding:10px 16px; white-space:nowrap; font-size:.82rem; display:flex; align-items:center; box-shadow:4px 0 10px rgba(0,0,0,.3); position:relative; z-index:2; }
+  .tk-view{ flex:1; overflow:hidden; display:flex; align-items:center; }
+  .tk-track{ display:flex; width:max-content; animation:tk-scroll 30s linear infinite; }
+  .tk-view:hover .tk-track{ animation-play-state:paused; }
+  .tk-group{ display:flex; flex-shrink:0; }
+  .tk-item{ white-space:nowrap; padding:10px 0; margin-right:46px; }
+  .tk-item i{ color:var(--gold); font-style:normal; margin-right:12px; font-size:.75rem; }
+  .tk-item b{ color:var(--gold); }
+  @keyframes tk-scroll{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+  .ann-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .ann-list{ display:flex; flex-direction:column; gap:8px; }
+  .ann-item{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:10px 12px; border-radius:12px; background:rgba(14,90,74,.06); border:1px solid rgba(14,90,74,.12); }
+  .ann-item.off{ opacity:.5; } .ann-main small{ color:var(--chalk-dim); font-size:.75rem; } .ann-btns{ display:flex; gap:6px; flex-shrink:0; }
+  @media (max-width: 760px){ .sc-grid, .ann-row{ grid-template-columns:1fr; } .sc-actions{ justify-content:stretch; } .sc-actions .btn{ flex:1; } .tk-label{ padding:8px 10px; font-size:.72rem; } .tk-item{ padding:8px 0; font-size:.88rem; } }
+  @media (prefers-reduced-motion: reduce){ .tk-track{ animation:tk-scroll 60s linear infinite !important; } }
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} .tk-track{ animation:tk-scroll 60s linear infinite !important; } }
 </style>
 </head>
 <body>
@@ -567,8 +620,7 @@ const NAV_PROF = [
   {id:"students", label:"Élèves", icon:"🎓"},
   {id:"sessions", label:"Séances", icon:"⏱️"},
   {id:"payments", label:"Paiements", icon:"💳"},
-  {id:"absences", label:"Absences", icon:"🗓️"},
-  {id:"grades", label:"Notes", icon:"📝"},
+  {id:"announcements", label:"Annonces", icon:"📢"},
   {id:"resources", label:"Ressources", icon:"📚"},
   {id:"logout", label:"Déconnexion", icon:"⏻"},
 ];
@@ -578,6 +630,7 @@ const NAV_ELEVE = [
   {id:"my-payments", label:"Mes paiements", icon:"💳"},
   {id:"resources", label:"Ressources", icon:"📚"},
   {id:"messages", label:"Messages", icon:"💬"},
+  {id:"profile", label:"Mon profil", icon:"👤"},
   {id:"logout", label:"Déconnexion", icon:"⏻"},
 ];
 
@@ -592,12 +645,14 @@ async function renderShell(){
           ${nav.map(n => `<button class="nav-item ${state.route===n.id?'active':''}" data-route="${n.id}"><span>${n.icon}</span> ${n.label} <span class="nav-badge" data-badge="${n.id}" style="display:none; margin-left:auto; background:var(--danger); color:#fff; font-size:0.68rem; border-radius:10px; padding:1px 7px;"></span></button>`).join("")}
         </div>
         <div class="sidebar-foot">
-          <div class="who"><div class="who-row">${isProf?`<div class="portrait sm" style="width:46px;height:46px;"><img src="ecole.png" alt=""></div>`:""}<div><strong>${state.profile.full_name}</strong><br><span style="opacity:0.7">${isProf?"Professeur":"Élève"}</span></div></div></div>
+          <div class="who"><div class="who-row">${isProf?`<div class="portrait sm" style="width:46px;height:46px;"><img src="ecole.png" alt=""></div>`:`<span class="who-av" data-route-go="profile" title="Changer ma photo">${avatarHTML(state.profile.avatar_url, state.profile.full_name, 46)}</span>`}<div><strong>${state.profile.full_name}</strong><br><span style="opacity:0.7">${isProf?"Professeur":"Élève"}</span></div></div></div>
         </div>
       </aside>
-      <main class="main" id="main"></main>
+      <div class="main-wrap"><div id="ticker-slot"></div><main class="main" id="main"></main></div>
     </div>
   `;
+  document.querySelectorAll("[data-route-go]").forEach(el=> el.onclick = ()=>{ state.route = el.dataset.routeGo; render(); });
+  if(!isProf) loadTicker();
   document.querySelectorAll(".nav-item[data-route]").forEach(btn=>{
     btn.style.display = "flex";
     btn.onclick = () => {
@@ -637,8 +692,8 @@ async function renderPage(){
     if(isProf && state.route === "students") return renderStudents(main);
     if(isProf && state.route === "sessions") return renderSessions(main);
     if(isProf && state.route === "payments") return renderPayments(main);
-    if(isProf && state.route === "absences") return renderAbsences(main);
-    if(isProf && state.route === "grades") return renderGrades(main);
+    if(isProf && state.route === "announcements") return renderAnnouncements(main);
+    if(!isProf && state.route === "profile") return renderMyProfile(main);
     if(state.route === "resources") return renderResources(main, isProf);
     if(isProf && state.route === "planning") return renderPlanning(main);
     if(!isProf && state.route === "my-sessions") return renderMySessions(main);
@@ -672,9 +727,9 @@ function counterBadge(n){
    TABLEAU DE BORD — PROF
    ============================================================ */
 async function renderProfDashboard(main){
-  const [{count:nbEleves}, {count:nbAbsences}, {data:paiements}] = await Promise.all([
+  const [{count:nbEleves}, {count:nbAnnonces}, {data:paiements}] = await Promise.all([
     sb.from("students").select("*", {count:"exact", head:true}).eq("actif", true),
-    sb.from("absences").select("*", {count:"exact", head:true}).gte("date_absence", new Date(Date.now()-30*86400000).toISOString().slice(0,10)),
+    sb.from("announcements").select("*", {count:"exact", head:true}).eq("actif", true),
     sb.from("payments").select("montant, statut, date_paiement").gte("date_paiement", new Date(Date.now()-30*86400000).toISOString().slice(0,10)),
   ]);
   const totalMois = (paiements||[]).filter(p=>p.statut==='paye').reduce((a,p)=>a+Number(p.montant),0);
@@ -687,7 +742,7 @@ async function renderProfDashboard(main){
       <div class="stat-card" data-glyph="π"><div class="stat-num">${nbEleves ?? 0}</div><div class="stat-label">Élèves actifs</div></div>
       <div class="stat-card" data-glyph="∑"><div class="stat-num">${fmtMoney(totalMois)}</div><div class="stat-label">Encaissé (30j)</div></div>
       <div class="stat-card" data-glyph="!"><div class="stat-num">${enRetard}</div><div class="stat-label">Paiements en retard</div></div>
-      <div class="stat-card" data-glyph="∅"><div class="stat-num">${nbAbsences ?? 0}</div><div class="stat-label">Absences (30j)</div></div>
+      <div class="stat-card" data-glyph="📢"><div class="stat-num">${nbAnnonces ?? 0}</div><div class="stat-label">Annonces actives</div></div>
     </div>
     <div class="hero">
       <span class="glyph">∫</span>
@@ -696,12 +751,13 @@ async function renderProfDashboard(main){
         <div>
           <div class="hand-note">Bonjour, prof ! ✏️</div>
           <h2>Bienvenue, ${state.profile.full_name || "Professeur"} 👋</h2>
-          <p>Gère tes élèves, suis les séances et paiements (tous les 4 séances), note les absences, publie des ressources de cours et discute avec tes élèves.</p>
+          <p>Gère tes élèves, suis les séances et paiements (tous les 4 séances), publie des annonces et des ressources de cours, et discute avec tes élèves.</p>
         </div>
       </div>
       <div class="quick" style="margin-top:20px;">
         <button class="btn" data-go="students">🎓 Mes élèves</button>
         <button class="btn" data-go="payments">💳 Paiements</button>
+        <button class="btn" data-go="announcements">📢 Annonces</button>
         <button class="btn" data-go="resources">📚 Ressources</button>
       </div>
     </div>
@@ -720,7 +776,7 @@ async function renderEleveDashboard(main){
         <div class="portrait"><img src="ecole.png" alt="Une école et ses élèves"></div>
         <div>
           <div class="hand-note">Ton prof t'attend ! ✏️</div>
-          <h2>Salut ${state.profile.full_name || ""} 👋</h2>
+          <h2><span class="hero-av" data-go="profile" title="Mon profil">${avatarHTML(state.profile.avatar_url, state.profile.full_name, 44)}</span> Salut ${state.profile.full_name || ""} 👋</h2>
           <p>Consulte tes séances, tes paiements, les ressources de cours de ton niveau et discute avec ton professeur <strong>Ahmed Khemir</strong>.</p>
         </div>
       </div>
@@ -729,6 +785,7 @@ async function renderEleveDashboard(main){
         <button class="btn" data-go="my-payments">💳 Paiements</button>
         <button class="btn" data-go="resources">📚 Ressources</button>
         <button class="btn" data-go="messages">💬 Messages</button>
+        <button class="btn" data-go="profile">👤 Mon profil</button>
       </div>
     </div>
   `;
@@ -743,6 +800,10 @@ async function renderStudents(main){
   const { data: students, error } = await sb.from("students").select("*").order("full_name");
   if(error) throw error;
   const { data: unread } = await sb.from("chat_messages").select("student_id").eq("sender","eleve").eq("read", false);
+  const avMap = {};
+  { const ids = students.map(x=>x.profile_id).filter(Boolean);
+    if(ids.length){ const { data: profs } = await sb.from("profiles").select("id, avatar_url").in("id", ids);
+      (profs||[]).forEach(pr=>{ avMap[pr.id] = pr.avatar_url; }); } }
   const unreadMap = {};
   (unread||[]).forEach(m=>{ unreadMap[m.student_id] = (unreadMap[m.student_id]||0) + 1; });
   const q = (state.studentsSearch||"").toLowerCase().trim();
@@ -767,7 +828,7 @@ async function renderStudents(main){
     const cnt = s.seances_non_payees || 0;
     return `
             <tr>
-              <td>${s.full_name}${s.telephone ? `<div style="font-size:.75rem; color:var(--chalk-dim); margin-top:2px;">📱 ${s.telephone}</div>` : ''}</td>
+              <td><button class="name-link" data-open="${s.id}" title="Voir la fiche de l'élève">${avatarHTML(avMap[s.profile_id], s.full_name, 34)}<span class="nl-text"><strong>${esc(s.full_name)}</strong>${s.telephone ? `<small>📱 ${esc(s.telephone)}</small>` : ''}</span></button></td>
               <td>${ni && ni.tarif ? fmtMoney(ni.tarif) : '—'}</td>
               <td>
                 <div style="display:flex; align-items:center; gap:6px;">
@@ -812,6 +873,10 @@ async function renderStudents(main){
 
   document.getElementById("search-students").oninput = (e)=>{ state.studentsSearch = e.target.value; renderStudents(main); };
   document.getElementById("add-student").onclick = () => openStudentForm();
+  document.querySelectorAll("[data-open]").forEach(b=> b.onclick = ()=>{
+    const st = students.find(x=>x.id===b.dataset.open);
+    openStudentCard(st, avMap[st.profile_id]);
+  });
   document.querySelectorAll("[data-plus-session]").forEach(b=> b.onclick = async ()=>{
     const s = students.find(x=>x.id===b.dataset.plusSession);
     await sb.from("students").update({ seances_non_payees: (s.seances_non_payees||0) + 1 }).eq("id", s.id);
@@ -835,6 +900,273 @@ async function renderStudents(main){
       renderPage();
     }
   });
+}
+
+
+/* ============================================================
+   OUTILS : échappement, avatars (photo de profil)
+   ============================================================ */
+function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function initials(name){
+  const parts = String(name||"?").trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]||"?")[0] + (parts.length>1 ? parts[parts.length-1][0] : "")).toUpperCase();
+}
+function avatarHTML(url, name, size){
+  const sz = size || 40;
+  const color = groupColor(String(name||"?"));
+  if(url){
+    return `<span class="avatar" style="width:${sz}px;height:${sz}px;"><img src="${esc(url)}" alt="" loading="lazy" onerror="this.parentNode.innerHTML='${esc(initials(name))}';this.parentNode.style.background='${color}';"></span>`;
+  }
+  return `<span class="avatar" style="width:${sz}px;height:${sz}px;background:${color};font-size:${Math.round(sz*0.38)}px;">${esc(initials(name))}</span>`;
+}
+// recadre au carré, réduit à 400 px, JPEG
+function resizeImage(file, max){
+  return new Promise((resolve, reject)=>{
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side)/2, sy = (img.height - side)/2;
+      const out = Math.min(max, side);
+      const c = document.createElement("canvas"); c.width = out; c.height = out;
+      c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, out, out);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=> b ? resolve(b) : reject(new Error("Image illisible")), "image/jpeg", 0.85);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error("Ce fichier n'est pas une image valide.")); };
+    img.src = url;
+  });
+}
+async function uploadMyAvatar(file){
+  const blob = await resizeImage(file, 400);
+  const uid = state.session.user.id;
+  const path = `${uid}/avatar-${Date.now()}.jpg`;
+  const up = await sb.storage.from("avatars").upload(path, blob, { contentType:"image/jpeg", upsert:true });
+  if(up.error) throw up.error;
+  const { data } = sb.storage.from("avatars").getPublicUrl(path);
+  const upd = await sb.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", uid);
+  if(upd.error) throw upd.error;
+  // nettoie les anciennes photos
+  try{
+    const { data: files } = await sb.storage.from("avatars").list(uid);
+    const old = (files||[]).map(f=>`${uid}/${f.name}`).filter(n=> n !== path);
+    if(old.length) await sb.storage.from("avatars").remove(old);
+  }catch(_){}
+  state.profile.avatar_url = data.publicUrl;
+}
+async function removeMyAvatar(){
+  const uid = state.session.user.id;
+  try{
+    const { data: files } = await sb.storage.from("avatars").list(uid);
+    if(files && files.length) await sb.storage.from("avatars").remove(files.map(f=>`${uid}/${f.name}`));
+  }catch(_){}
+  const upd = await sb.from("profiles").update({ avatar_url: null }).eq("id", uid);
+  if(upd.error) throw upd.error;
+  state.profile.avatar_url = null;
+}
+
+/* ============================================================
+   MON PROFIL (élève) — photo façon Facebook
+   ============================================================ */
+async function renderMyProfile(main){
+  const me = await myStudentRow();
+  const ni = me ? niveauInfo(me.niveau) : null;
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Mon profil</h1><div class="page-sub">Ta photo et tes informations</div></div></div>
+    <div class="panel profile-card">
+      <div class="profile-cover"></div>
+      <div class="profile-body">
+        <div class="profile-av-wrap">
+          <div id="pf-avatar">${avatarHTML(state.profile.avatar_url, state.profile.full_name, 132)}</div>
+          <button class="profile-cam" id="pf-pick" title="Changer la photo">📷</button>
+        </div>
+        <h2 class="profile-name">${esc(state.profile.full_name)}</h2>
+        <div class="profile-sub">${me ? esc(me.niveau||"") : "Élève"}${me && me.telephone ? ` · 📱 ${esc(me.telephone)}` : ""}</div>
+        <input type="file" id="pf-file" accept="image/*" style="display:none;">
+        <div class="profile-actions">
+          <button class="btn btn-primary" id="pf-pick2" style="width:auto;">📷 ${state.profile.avatar_url ? "Changer ma photo" : "Ajouter une photo"}</button>
+          ${state.profile.avatar_url ? `<button class="btn btn-ghost" id="pf-remove">Supprimer la photo</button>` : ""}
+        </div>
+        <div id="pf-msg"></div>
+        <div class="profile-info">
+          ${ni && ni.tarif ? `<div><span>Tarif</span><strong>${fmtMoney(ni.tarif)} / 4 séances</strong></div>` : ""}
+          ${me ? `<div><span>Séances depuis le dernier paiement</span><strong>${me.seances_non_payees||0}</strong></div>` : ""}
+        </div>
+      </div>
+    </div>`;
+  const file = main.querySelector("#pf-file");
+  const msg = main.querySelector("#pf-msg");
+  const pick = ()=> file.click();
+  main.querySelector("#pf-pick").onclick = pick;
+  main.querySelector("#pf-pick2").onclick = pick;
+  file.onchange = async ()=>{
+    const f = file.files[0]; if(!f) return;
+    msg.innerHTML = `<div class="auth-note">Envoi de la photo…</div>`;
+    try{
+      await uploadMyAvatar(f);
+      renderShell();
+    }catch(err){
+      msg.innerHTML = `<div class="auth-error">${esc(err.message||err)}</div>`;
+    }
+  };
+  const rm = main.querySelector("#pf-remove");
+  if(rm) rm.onclick = async ()=>{
+    if(!confirm("Supprimer ta photo de profil ?")) return;
+    try{ await removeMyAvatar(); renderShell(); }
+    catch(err){ msg.innerHTML = `<div class="auth-error">${esc(err.message||err)}</div>`; }
+  };
+}
+
+/* ============================================================
+   FICHE ÉLÈVE (prof) — toutes les infos en un clic
+   ============================================================ */
+async function openStudentCard(s, avatarUrl){
+  const ni = niveauInfo(s.niveau);
+  const cnt = s.seances_non_payees || 0;
+  const modal = openModal(`<div class="sc-loading">Chargement…</div>`);
+  const [{data:pays}, {data:sess}, {data:msgs}] = await Promise.all([
+    sb.from("payments").select("*").eq("student_id", s.id).order("date_paiement", {ascending:false}).limit(8),
+    sb.from("sessions").select("*").eq("student_id", s.id).order("date_seance", {ascending:false}).limit(6),
+    sb.from("chat_messages").select("id").eq("student_id", s.id).eq("sender","eleve").eq("read", false),
+  ]);
+  const totalPaye = (pays||[]).filter(p=>p.statut==='paye').reduce((a,p)=>a+Number(p.montant),0);
+  const line = (k,v)=> `<div class="sc-line"><span>${k}</span><strong>${v}</strong></div>`;
+  modal.querySelector(".modal").classList.add("modal-wide");
+  modal.querySelector(".modal").innerHTML = `
+    <div class="sc-head">
+      ${avatarHTML(avatarUrl, s.full_name, 72)}
+      <div>
+        <h2 style="margin:0;">${esc(s.full_name)}</h2>
+        <div class="sc-tags"><span class="tag" style="background:${groupColor(s.niveau||'Autre')}22;color:${groupColor(s.niveau||'Autre')};">${esc(s.niveau||"—")}</span>
+        <span class="tag ${s.actif?'tag-ok':'tag-bad'}">${s.actif?'Actif':'Inactif'}</span></div>
+      </div>
+    </div>
+    <div class="sc-grid">
+      <div class="sc-box">
+        <h3>Informations</h3>
+        ${line("Téléphone élève", s.telephone ? `<a href="tel:${esc(s.telephone)}">${esc(s.telephone)}</a>` : "—")}
+        ${line("Parent", esc(s.parent_name||"—"))}
+        ${line("Tél. parent", s.parent_phone ? `<a href="tel:${esc(s.parent_phone)}">${esc(s.parent_phone)}</a>` : "—")}
+        ${line("Compte élève", s.profile_id ? "✅ Créé" : "Pas encore")}
+        ${line("Tarif", ni && ni.tarif ? `${fmtMoney(ni.tarif)} / 4 séances` : "—")}
+        ${line("Inscrit le", fmtDate(s.created_at))}
+        ${s.notes_libres ? `<div class="sc-notes">📝 ${esc(s.notes_libres)}</div>` : ""}
+      </div>
+      <div class="sc-box">
+        <h3>Séances &amp; paiements</h3>
+        <div class="sc-counter">
+          <button class="icon-btn" id="sc-minus" title="Retirer une séance">−</button>
+          <div class="sc-count">${counterBadge(cnt)}<small>séances depuis le dernier paiement</small></div>
+          <button class="icon-btn" id="sc-plus" title="Ajouter une séance">+</button>
+        </div>
+        ${line("Total payé (récent)", fmtMoney(totalPaye))}
+        <div class="sc-sub">Derniers paiements</div>
+        ${(pays&&pays.length) ? pays.slice(0,4).map(p=>`<div class="sc-mini"><span>${fmtDate(p.date_paiement)}</span><span>${esc(p.periode_couverte||"")}</span><strong>${fmtMoney(p.montant)}</strong></div>`).join("") : `<div class="sc-empty">Aucun paiement.</div>`}
+        <div class="sc-sub">Dernières séances</div>
+        ${(sess&&sess.length) ? sess.slice(0,3).map(x=>`<div class="sc-mini"><span>${fmtDate(x.date_seance)}</span><span>${fmtTime(x.heure_debut)}–${fmtTime(x.heure_fin)}</span><strong>${esc(x.statut||"")}</strong></div>`).join("") : `<div class="sc-empty">Aucune séance planifiée.</div>`}
+      </div>
+    </div>
+    <div class="sc-actions">
+      <button class="btn btn-primary" id="sc-pay" style="width:auto;">💰 Paiement</button>
+      <button class="btn btn-ghost" id="sc-chat">💬 Message${msgs&&msgs.length?` (${msgs.length})`:""}</button>
+      <button class="btn btn-ghost" id="sc-edit">✎ Modifier</button>
+      ${s.profile_id ? `<button class="btn btn-ghost" id="sc-reset">🔑 Mot de passe</button>` : ""}
+      <button class="btn btn-ghost" id="sc-close">Fermer</button>
+    </div>`;
+  const done = ()=>{ modal.remove(); renderPage(); };
+  modal.querySelector("#sc-close").onclick = ()=> modal.remove();
+  modal.querySelector("#sc-plus").onclick = async ()=>{
+    await sb.from("students").update({ seances_non_payees: cnt + 1 }).eq("id", s.id); done(); };
+  modal.querySelector("#sc-minus").onclick = async ()=>{
+    if(cnt === 0) return;
+    await sb.from("students").update({ seances_non_payees: cnt - 1 }).eq("id", s.id); done(); };
+  modal.querySelector("#sc-pay").onclick = ()=>{ modal.remove(); openQuickPaymentForm(s); };
+  modal.querySelector("#sc-chat").onclick = ()=>{ modal.remove(); openChatModal(s, true); };
+  modal.querySelector("#sc-edit").onclick = ()=>{ modal.remove(); openStudentForm(s); };
+  const rs = modal.querySelector("#sc-reset"); if(rs) rs.onclick = ()=>{ modal.remove(); openResetPassword(s); };
+}
+
+/* ============================================================
+   FIL D'INFOS DÉFILANT (type journal TV) + page Annonces (prof)
+   ============================================================ */
+function tickerHTML(items, label){
+  if(!items || !items.length) return "";
+  const text = items.map(a=> `<span class="tk-item"><i>◆</i>${a.niveau ? `<b>${esc(a.niveau)}</b> ` : ""}${esc(a.texte)}</span>`).join("");
+  const dur = Math.max(18, Math.round(text.replace(/<[^>]+>/g,"").length / 7));
+  return `<div class="ticker" role="marquee" aria-label="Infos">
+    <div class="tk-label">${label || "📢 INFOS"}</div>
+    <div class="tk-view"><div class="tk-track" style="animation-duration:${dur}s;"><div class="tk-group">${text}</div><div class="tk-group" aria-hidden="true">${text}</div></div></div>
+  </div>`;
+}
+async function fetchAnnouncements(){
+  const today = new Date().toISOString().slice(0,10);
+  const { data, error } = await sb.from("announcements").select("*").eq("actif", true).order("created_at", {ascending:false});
+  if(error) return [];
+  return (data||[]).filter(a=> !a.expire_le || a.expire_le >= today);
+}
+async function loadTicker(){
+  try{
+    const items = await fetchAnnouncements();
+    const slot = document.getElementById("ticker-slot");
+    if(slot) slot.innerHTML = tickerHTML(items);
+  }catch(_){}
+}
+
+async function renderAnnouncements(main){
+  const { data: list, error } = await sb.from("announcements").select("*").order("created_at", {ascending:false});
+  if(error) throw error;
+  const today = new Date().toISOString().slice(0,10);
+  const live = (list||[]).filter(a=> a.actif && (!a.expire_le || a.expire_le >= today));
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Annonces</h1><div class="page-sub">Le fil défilant que voient tes élèves (horaires, dates des séances, infos)</div></div></div>
+    <div class="panel">
+      <h2 style="margin-bottom:10px;">Aperçu en direct</h2>
+      ${live.length ? tickerHTML(live) : `<div class="empty-state">Aucune annonce active pour l'instant.</div>`}
+    </div>
+    <div class="panel">
+      <h2 style="margin-bottom:12px;">Nouvelle annonce</h2>
+      <form id="ann-form">
+        <div class="field"><label>Texte (300 caractères max)</label>
+          <textarea id="ann-text" rows="2" maxlength="300" required placeholder="Ex : Séance Bac Maths samedi 27/12 à 10h00 — salle 2"></textarea></div>
+        <div class="ann-row">
+          <div class="field"><label>Pour qui ?</label>
+            <select id="ann-niveau"><option value="">Tous les élèves</option>${NIVEAUX.map(n=>`<option value="${esc(n.label)}">${esc(n.label)}</option>`).join("")}</select></div>
+          <div class="field"><label>Afficher jusqu'au (facultatif)</label><input type="date" id="ann-exp"></div>
+        </div>
+        <div id="ann-msg"></div>
+        <button class="btn btn-primary" style="width:auto;" type="submit">📢 Publier</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2 style="margin-bottom:10px;">Toutes les annonces</h2>
+      ${(list&&list.length) ? `<div class="ann-list">${list.map(a=>{
+        const expired = a.expire_le && a.expire_le < today;
+        return `<div class="ann-item ${(!a.actif||expired)?'off':''}">
+          <div class="ann-main"><div>${esc(a.texte)}</div>
+            <small>${a.niveau ? esc(a.niveau) : "Tous"} · publiée le ${fmtDate(a.created_at)}${a.expire_le ? ` · jusqu'au ${fmtDate(a.expire_le)}` : ""}${expired ? " · expirée" : ""}</small></div>
+          <div class="ann-btns">
+            <button class="icon-btn" data-toggle="${a.id}" title="${a.actif?'Masquer':'Réactiver'}">${a.actif?'👁️':'🚫'}</button>
+            <button class="icon-btn" data-delann="${a.id}" title="Supprimer" style="color:var(--danger);">✕</button>
+          </div></div>`; }).join("")}</div>` : `<div class="empty-state">Aucune annonce.</div>`}
+    </div>`;
+  main.querySelector("#ann-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const texte = main.querySelector("#ann-text").value.trim();
+    if(!texte) return;
+    const { error } = await sb.from("announcements").insert({
+      texte,
+      niveau: main.querySelector("#ann-niveau").value || null,
+      expire_le: main.querySelector("#ann-exp").value || null,
+    });
+    if(error){ main.querySelector("#ann-msg").innerHTML = `<div class="auth-error">${esc(error.message)}</div>`; return; }
+    renderPage();
+  };
+  main.querySelectorAll("[data-toggle]").forEach(b=> b.onclick = async ()=>{
+    const a = list.find(x=>x.id===b.dataset.toggle);
+    await sb.from("announcements").update({ actif: !a.actif }).eq("id", a.id); renderPage(); });
+  main.querySelectorAll("[data-delann]").forEach(b=> b.onclick = async ()=>{
+    if(!confirm("Supprimer cette annonce ?")) return;
+    await sb.from("announcements").delete().eq("id", b.dataset.delann); renderPage(); });
 }
 
 /* ============================================================
