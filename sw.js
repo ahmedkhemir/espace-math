@@ -1,14 +1,14 @@
 /* Service worker — Espace Maths
    Met en cache la "coquille" de l'app pour un démarrage rapide.
    Les données (Supabase) ne sont JAMAIS mises en cache : elles viennent toujours du serveur. */
-const CACHE = "espace-maths-v2";
+const CACHE = "espace-maths-v11";
 const SHELL = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "icon-192.png",
   "icon-512.png",
-  "ahmed-clipart.png"
+  "ecole.png"
 ];
 
 self.addEventListener("install", (e) => {

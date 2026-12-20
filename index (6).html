@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0E5A4A">
+<title>Espace Maths — Gestion des élèves</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Espace Maths">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#F5F0E4;
+    --surface:#FFFFFF;
+    --surface-2:#EFE8D8;
+    --line:#E2D8C2;
+    --chalk:#17332B;
+    --chalk-dim:#5F7068;
+    --accent:#B7791F;
+    --accent-dim:#0E5A4A;
+    --teal:#0E8F73;
+    --danger:#C2412D;
+    --violet:#0E5A4A;
+    --pink:#E0A526;
+    --green:#0E5A4A;
+    --green-2:#14806A;
+    --gold:#E0A526;
+    --radius:18px;
+    --serif: "Cairo", "Trebuchet MS", system-ui, sans-serif;
+    --sans: "Inter", system-ui, -apple-system, sans-serif;
+    --hand:"Caveat","Segoe Print","Comic Sans MS",cursive;
+    --grad: linear-gradient(135deg,#0E5A4A 0%,#14806A 100%);
+    --grad-gold: linear-gradient(135deg,#E0A526 0%,#F4CE5B 100%);
+    --shadow: 0 8px 26px rgba(23,51,43,.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;min-height:100%; overflow-x:hidden;}
+  body{
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(700px 420px at 100% 0%, rgba(224,165,38,.16), transparent 60%),
+      radial-gradient(700px 420px at 0% 100%, rgba(14,143,115,.10), transparent 60%),
+      radial-gradient(rgba(14,90,74,.09) 1.3px, transparent 1.4px);
+    background-size:auto,auto,22px 22px;
+    background-attachment:fixed;
+    color:var(--chalk);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:var(--serif); font-weight:800; margin:0; letter-spacing:-.005em; color:var(--green);}
+  a{color:inherit;}
+  button{font-family:var(--sans); cursor:pointer; transition:transform .15s, background .2s, color .2s, border-color .2s, box-shadow .2s;}
+  button:active{transform:scale(.96);}
+  input,select,textarea{font-family:var(--sans);}
+  ::selection{background:var(--gold); color:#2B1A00;}
+  ::-webkit-scrollbar{height:8px;width:8px}
+  ::-webkit-scrollbar-thumb{background:#CDBF9F;border-radius:8px}
+
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pop{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-14px) rotate(calc(var(--r,0deg) + 6deg))}}
+
+  /* ---------- layout ---------- */
+  #app{min-height:100vh; display:flex;}
+  .app-shell{ display:flex; width:100%; }
+
+  /* ---------- auth screen ---------- */
+  .auth-wrap{
+    position:relative; overflow:hidden;
+    width:100%; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px;
+    background:
+      radial-gradient(600px 400px at 15% 10%, rgba(244,206,91,.22), transparent 60%),
+      radial-gradient(700px 500px at 90% 95%, rgba(20,128,106,.55), transparent 60%),
+      linear-gradient(160deg,#0B4639 0%,#0E5A4A 55%,#0B4639 100%);
+  }
+  .glyph{ position:absolute; font-family:var(--serif); font-weight:800; color:rgba(255,255,255,.07);
+    user-select:none; pointer-events:none; animation:floaty 9s ease-in-out infinite; }
+  .auth-card{
+    position:relative; z-index:1;
+    width:100%; max-width:420px;
+    background:#FFFDF8;
+    border:1px solid rgba(255,255,255,.6);
+    border-radius:26px;
+    padding:34px 30px;
+    box-shadow:0 30px 70px rgba(0,0,0,.35), 0 0 0 7px rgba(255,255,255,.08);
+    animation:pop .5s ease both;
+  }
+  .auth-logo{
+    width:58px; height:58px; border-radius:18px; background:var(--grad-gold);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--serif); font-size:2rem; font-weight:800; color:#0B4639;
+    transform:rotate(-6deg); margin-bottom:16px; box-shadow:0 10px 24px rgba(224,165,38,.4);
+  }
+  .auth-mark{
+    font-family:var(--serif); font-size:2rem; font-weight:800; line-height:1.1;
+    background:linear-gradient(90deg,#0E5A4A,#14806A 55%,#B7791F); -webkit-background-clip:text; background-clip:text; color:transparent;
+    margin-bottom:6px;
+  }
+  .auth-sub{ color:var(--chalk-dim); font-size:0.95rem; margin-bottom:24px;}
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:0.8rem; font-weight:600; color:var(--chalk-dim); margin-bottom:6px; letter-spacing:.02em;}
+  .field input, .field select, .field textarea{
+    width:100%; padding:12px 14px; border-radius:12px; border:1.5px solid var(--line);
+    background:#FBF8F0; color:var(--chalk); font-size:0.96rem;
+    transition:border-color .2s, box-shadow .2s, background .2s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{ outline:none; border-color:var(--teal); background:#fff; box-shadow:0 0 0 4px rgba(14,143,115,.16);}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:12px 20px; border-radius:12px; border:none; font-size:0.93rem; font-weight:700;
+  }
+  .btn-primary{ background:var(--grad); color:#fff; width:100%; box-shadow:0 8px 20px rgba(14,90,74,.28); }
+  .btn-primary:hover{ filter:brightness(1.1); box-shadow:0 12px 26px rgba(14,90,74,.36); transform:translateY(-1px); }
+  .btn-primary:disabled{ opacity:.6; }
+  .btn-ghost{ background:#fff; color:var(--chalk-dim); border:1.5px solid var(--line); }
+  .btn-ghost:hover{ color:var(--green); border-color:var(--teal); }
+  .btn-danger{ background:transparent; color:var(--danger); border:1.5px solid var(--danger);}
+  .auth-toggle{ margin-top:20px; text-align:center; font-size:0.88rem; color:var(--chalk-dim);}
+  .auth-toggle button{ background:none; border:none; color:var(--teal); font-weight:800; padding:0 0 0 4px; }
+  .auth-toggle button:hover{ text-decoration:underline; }
+  .auth-error{ background:rgba(194,65,45,0.10); border:1px solid var(--danger); color:#8E2B1B;
+    padding:10px 12px; border-radius:12px; font-size:0.86rem; margin-bottom:16px;}
+  .auth-note{ background:rgba(14,143,115,0.10); border:1px solid var(--teal); color:#0A5A47;
+    padding:10px 12px; border-radius:12px; font-size:0.86rem; margin-bottom:16px;}
+
+  /* ---------- shell ---------- */
+  .sidebar{
+    width:256px; flex-shrink:0;
+    background:linear-gradient(180deg,#0E5A4A 0%,#0B4639 100%);
+    padding:22px 14px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+    box-shadow:6px 0 30px rgba(11,70,57,.18);
+  }
+  .sidebar::after{ content:""; position:absolute; inset:auto 0 0 0; height:180px; pointer-events:none; opacity:.25;
+    background:radial-gradient(circle at 20% 120%, #F4CE5B 0, transparent 55%); }
+  .brand{ display:flex; align-items:center; gap:12px; padding:0 8px 24px;
+    font-family:var(--serif); font-weight:800; font-size:1.3rem; color:#fff; }
+  .brand-logo{ width:40px; height:40px; border-radius:13px; background:var(--grad-gold); color:#0B4639;
+    display:flex; align-items:center; justify-content:center; font-size:1.35rem; transform:rotate(-6deg);
+    box-shadow:0 6px 16px rgba(0,0,0,.25); }
+  .nav-list{ display:flex; flex-direction:column; gap:3px; position:relative; z-index:1; }
+  .nav-item{
+    display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px;
+    color:rgba(255,255,255,.78); text-decoration:none; font-size:0.92rem; font-weight:500; cursor:pointer; border:none; background:none; width:100%; text-align:left;
+    position:relative;
+  }
+  .nav-item > span:first-child{ width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center;
+    border-radius:10px; background:rgba(255,255,255,.10); font-size:1rem; flex-shrink:0; transition:background .2s; }
+  .nav-item:hover{ background:rgba(255,255,255,.10); color:#fff; transform:translateX(3px); }
+  .nav-item.active{ background:#FFFDF8; color:var(--green); font-weight:800; box-shadow:0 6px 16px rgba(0,0,0,.18); }
+  .nav-item.active > span:first-child{ background:var(--grad-gold); }
+  .nav-item[data-route="logout"]{ margin-top:10px; color:#FFC9BE; }
+  .nav-item[data-route="logout"] > span:first-child{ background:rgba(255,120,96,.2); }
+  .sidebar-foot{ margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,.15); position:relative; z-index:1; }
+  .who{ font-size:0.84rem; color:#fff; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.10); line-height:1.4; }
+
+  .main{ flex:1; min-width:0; padding:34px 42px 60px; max-width:1240px; animation:rise .4s ease both; }
+  .page-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; flex-wrap:wrap; gap:12px;}
+  .page-head h1{ font-size:2.1rem; }
+  .page-head h1::after{ content:""; display:block; width:92px; height:10px; margin-top:6px;
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='92' height='10' viewBox='0 0 92 10' fill='none'><path d='M2 6 C12 0 18 10 28 5 S44 1 54 6 72 9 90 3' stroke='%23E0A526' stroke-width='3.4' stroke-linecap='round'/></svg>") no-repeat left center/contain; }
+  .page-sub{ color:var(--chalk-dim); font-size:0.9rem; margin-top:10px; }
+
+  .cards-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; margin-bottom:28px; }
+  .stat-card{ position:relative; overflow:hidden; border-radius:var(--radius); padding:20px 20px 18px;
+    background:linear-gradient(145deg, var(--c1,#0E5A4A), var(--c2,#14806A)); color:#fff;
+    box-shadow:var(--shadow); animation:rise .5s ease both; transition:transform .25s ease, box-shadow .25s ease; }
+  .stat-card::after{ content:attr(data-glyph); position:absolute; right:-6px; bottom:-18px; font-family:var(--serif);
+    font-size:5.2rem; font-weight:800; color:rgba(255,255,255,.18); line-height:1; }
+  .stat-card::before{ content:""; position:absolute; top:-9px; left:50%; width:54px; height:18px; margin-left:-27px; border-radius:4px;
+    background:rgba(255,255,255,.35); transform:rotate(-3deg); }
+  .cards-row .stat-card:nth-child(1){ --c1:#0E5A4A; --c2:#17836B; }
+  .cards-row .stat-card:nth-child(2){ --c1:#E0A526; --c2:#F4CE5B; color:#2B1A00; animation-delay:.04s; }
+  .cards-row .stat-card:nth-child(3){ --c1:#C2412D; --c2:#E4694F; animation-delay:.08s; }
+  .cards-row .stat-card:nth-child(4){ --c1:#2457A6; --c2:#3F7BD6; animation-delay:.12s; }
+  .cards-row .stat-card:nth-child(odd){ transform:rotate(-1.2deg); }
+  .cards-row .stat-card:nth-child(even){ transform:rotate(1deg); }
+  .stat-card:hover{ transform:rotate(0) translateY(-5px) scale(1.02) !important; box-shadow:0 18px 40px rgba(23,51,43,.22); }
+  .stat-num{ white-space:nowrap; font-family:var(--serif); font-size:2.1rem; font-weight:800; line-height:1.1; position:relative; z-index:1; color:inherit; }
+  .stat-label{ font-size:0.84rem; margin-top:6px; opacity:.92; font-weight:600; position:relative; z-index:1; }
+
+  .hero{ position:relative; overflow:hidden; border-radius:24px; padding:28px 28px 26px; margin-bottom:24px;
+    background:
+      radial-gradient(420px 260px at 100% 0%, rgba(244,206,91,.35), transparent 60%),
+      linear-gradient(125deg,#0E5A4A 0%,#14806A 100%);
+    color:#fff; box-shadow:0 16px 40px rgba(14,90,74,.28); }
+  .hero h2{ font-size:1.55rem; margin-bottom:8px; color:#fff; }
+  .hero p{ color:rgba(255,255,255,.86); font-size:0.95rem; line-height:1.65; margin:0 0 16px; max-width:640px; }
+  .hero .glyph{ font-size:6.5rem; right:18px; top:6px; color:rgba(255,255,255,.12); }
+  .quick{ display:flex; gap:10px; flex-wrap:wrap; position:relative; z-index:1; }
+  .quick .btn{ width:auto; padding:10px 16px; background:rgba(255,255,255,.14); color:#fff; border:1.5px solid rgba(255,255,255,.28); box-shadow:none; }
+  .quick .btn:hover{ background:var(--grad-gold); color:#2B1A00; border-color:transparent; transform:translateY(-2px); }
+
+  .panel{ background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--radius); padding:22px; margin-bottom:20px; overflow-x:auto; box-shadow:var(--shadow); animation:rise .45s ease both; }
+  .panel h2, .panel h3{ font-size:1.08rem; color:var(--green); margin-bottom:12px; }
+  .group-title{ display:flex; align-items:center; gap:10px; font-size:1.12rem !important; color:var(--green) !important; }
+  .group-title::before{ content:""; width:12px; height:12px; border-radius:4px; background:var(--gc,#0E8F73); transform:rotate(45deg); flex-shrink:0; }
+  .group-count{ margin-left:auto; background:var(--surface-2); color:var(--chalk-dim); font-family:var(--sans); font-size:0.76rem; font-weight:700; padding:3px 10px; border-radius:20px; }
+  table{ width:100%; border-collapse:collapse; font-size:0.9rem; }
+  th{ text-align:left; color:var(--chalk-dim); font-weight:700; font-size:0.72rem; text-transform:uppercase; letter-spacing:.07em; padding:8px 10px; border-bottom:2px solid var(--line); }
+  td{ padding:12px 10px; border-bottom:1px solid #EFE6D2; vertical-align:middle;}
+  tbody tr{ transition:background .15s; }
+  tbody tr:hover{ background:rgba(14,143,115,.06); }
+  tr:last-child td{ border-bottom:none; }
+  .tag{ display:inline-block; padding:3px 11px; border-radius:20px; font-size:0.75rem; font-weight:700; }
+  .tag-ok{ background:rgba(14,143,115,0.14); color:#0A6B55; }
+  .tag-warn{ background:rgba(224,165,38,0.22); color:#8A5A00; }
+  .tag-bad{ background:rgba(194,65,45,0.13); color:#A5301F; }
+  .icon-btn{ background:rgba(14,90,74,.06); border:1px solid transparent; color:var(--chalk-dim); padding:5px 8px; border-radius:9px; font-size:0.88rem;}
+  .icon-btn:hover{ color:var(--green); background:rgba(14,143,115,.16); border-color:rgba(14,143,115,.4); transform:translateY(-1px); }
+  .empty-state{ text-align:center; padding:44px 20px; color:var(--chalk-dim); }
+  .mini-select{ padding:6px 10px; border-radius:9px; border:1.5px solid var(--line); background:#FBF8F0; color:var(--chalk); font-size:0.82rem;}
+  .cycle-bar{ display:flex; gap:4px; }
+  .cycle-dot{ width:11px; height:11px; border-radius:50%; background:var(--line); }
+  .cycle-dot.filled{ background:var(--gold); box-shadow:0 0 8px rgba(224,165,38,.6); }
+
+  /* modal */
+  .overlay{ position:fixed; inset:0; background:rgba(8,38,31,0.58); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index:50;}
+  .modal{ background:#FFFDF8; border:1px solid var(--line); border-radius:24px; padding:28px;
+    width:100%; max-width:480px; max-height:88vh; overflow-y:auto; box-shadow:0 30px 80px rgba(0,0,0,.35); animation:pop .28s ease both;}
+  .modal h2{ font-size:1.25rem; margin-bottom:18px;}
+  .modal-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:22px;}
+
+  .toolbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; gap:10px; flex-wrap:wrap;}
+  .search-input{ padding:11px 16px; border-radius:999px; border:1.5px solid var(--line); background:#fff; color:var(--chalk); font-size:0.9rem; min-width:240px;
+    transition:border-color .2s, box-shadow .2s; }
+  .search-input:focus{ outline:none; border-color:var(--teal); box-shadow:0 0 0 4px rgba(14,143,115,.16); }
+  .filters-row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  input[type="file"]{ color:var(--chalk-dim); }
+  a[download], .panel a{ color:var(--teal); font-weight:600; }
+
+  /* ====== touches créatives ====== */
+  .hand{ font-family:var(--hand); font-weight:700; letter-spacing:.01em; }
+  body::after{ content:""; position:fixed; right:-30px; bottom:-20px; width:520px; height:360px; pointer-events:none; z-index:0; opacity:.6;
+    background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='360' fill='none' stroke='%230E5A4A' stroke-opacity='.16' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M40 300 C120 120 220 120 300 300 S460 330 500 220'/><path d='M40 300 H500 M40 300 V40' stroke-opacity='.12'/><text x='300' y='70' font-family='Georgia' font-size='34' fill='%23B7791F' fill-opacity='.22' stroke='none'>f(x) = x² − 3x</text><text x='70' y='120' font-family='Georgia' font-size='26' fill='%230E8F73' fill-opacity='.22' stroke='none'>∑ uₙ</text><circle cx='300' cy='300' r='7'/><path d='M390 120 l22 -22 m-22 0 l22 22'/></svg>") no-repeat right bottom/contain; }
+  .main, .sidebar{ position:relative; z-index:1; }
+
+  .portrait{ position:relative; flex-shrink:0; width:150px; height:150px; }
+  .portrait img{ width:100%; height:100%; object-fit:cover; display:block; border-radius:50%; background:transparent;
+    box-shadow:0 14px 30px rgba(0,0,0,.28), 0 0 0 5px rgba(255,255,255,.35); transform:rotate(-3deg); transition:transform .3s; }
+  .portrait:hover img{ transform:rotate(3deg) scale(1.05); }
+  .portrait::after{ content:"✨"; position:absolute; right:-8px; bottom:2px; font-size:1.7rem; transform:rotate(12deg); }
+  .portrait.sm{ width:74px; height:74px; } .portrait.sm img{ box-shadow:0 8px 18px rgba(0,0,0,.25), 0 0 0 3px var(--gold); }
+  .portrait.sm::after{ font-size:1rem; right:-6px; }
+  .hero-row{ display:flex; align-items:center; gap:26px; position:relative; z-index:1; }
+  .hero-row > div:last-child{ min-width:0; }
+  .hero .hand-note{ font-family:var(--hand); font-size:1.6rem; color:#F4CE5B; line-height:1; margin-bottom:6px; transform:rotate(-2deg); display:inline-block; }
+  .auth-prof{ display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  .auth-prof .hand{ font-size:1.4rem; color:var(--accent); line-height:1.05; }
+  .auth-prof small{ display:block; color:var(--chalk-dim); font-family:var(--sans); font-weight:500; font-size:.78rem; margin-top:4px; }
+  .who-row{ display:flex; align-items:center; gap:12px; }
+
+  .install-card{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:16px 18px; margin-bottom:22px; border-radius:18px;
+    background:rgba(14,143,115,.08); border:1.5px dashed rgba(14,143,115,.6); }
+  .install-card img{ width:46px; height:46px; border-radius:12px; }
+  .install-card .it{ flex:1; min-width:200px; font-size:.9rem; color:var(--chalk); line-height:1.5; }
+  .install-card .it b{ font-family:var(--hand); font-size:1.35rem; color:var(--green); display:block; line-height:1.1; }
+  .install-card .btn{ width:auto; }
+  .install-card .x{ background:none; border:none; color:var(--chalk-dim); font-size:1.1rem; padding:4px 8px; }
+
+  @media (max-width: 760px){
+    .app-shell{ flex-direction:column; }
+    #app{ flex-direction:column; }
+    .sidebar{ position:sticky; top:0; z-index:20; width:100%; height:auto; flex-direction:row; overflow-x:auto; padding:10px 10px;
+      padding-top:calc(10px + env(safe-area-inset-top));
+      background:#0E5A4A; box-shadow:0 6px 20px rgba(11,70,57,.25); }
+    .sidebar::after{ display:none; }
+    .nav-list{ display:flex; flex-direction:row; gap:6px; }
+    .brand{ display:none; }
+    .sidebar-foot{ display:none; }
+    .nav-item{ white-space:nowrap; width:auto; padding:8px 12px 8px 8px; font-size:0.84rem; border-radius:999px; background:rgba(255,255,255,.10); }
+    .nav-item:hover{ transform:none; }
+    .nav-item > span:first-child{ width:26px; height:26px; }
+    .nav-item[data-route="logout"]{ margin-top:0; }
+    .nav-badge{ margin-left:4px !important; }
+    .main{ padding:20px 16px calc(50px + env(safe-area-inset-bottom)); max-width:100%; }
+    .page-head h1{ font-size:1.65rem; }
+    table{ font-size:0.82rem; min-width:560px; }
+    .page-head{ align-items:flex-start; }
+    .modal{ max-width:100%; padding:22px; }
+    .hero{ padding:22px 20px; }
+    .hero .glyph{ font-size:4.5rem; }
+    .hero-row{ flex-direction:column; align-items:flex-start; gap:14px; }
+    .portrait{ width:96px; height:96px; }
+    .hero h2{ font-size:1.25rem; }
+    .auth-card{ padding:30px 22px; }
+    .search-input{ min-width:0; width:100%; }
+    .cards-row .stat-card:nth-child(n){ transform:none; }
+    .cards-row{ grid-template-columns:1fr 1fr; gap:12px; }
+    .stat-card{ padding:16px 14px 14px; }
+    .stat-num{ font-size:1.5rem; }
+    .stat-label{ font-size:.78rem; }
+    .install-card{ padding:12px 14px; }
+    body::after{ width:300px; height:210px; opacity:.45; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   CONFIGURATION SUPABASE
+   ============================================================ */
+const SUPABASE_URL = "https://nxfdbgjektcuvnikkmvg.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Zvgj54kYet1iBa1pqiPcxw_Ty2uAlMX";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ============================================================
+   ÉTAT GLOBAL
+   ============================================================ */
+let state = {
+  session: null,
+  profile: null,
+  route: "dashboard",
+  studentsSearch: "",
+};
+
+/* Niveaux/sections avec tarif associé (DT par séance, payé tous les 4 séances) */
+const NIVEAUX = [
+  {value:"1ere_annee", label:"1ère année", filiere:"autre", tarif:40},
+  {value:"2eme_annee_sciences", label:"2ème année Sciences", filiere:"sciences", tarif:40},
+  {value:"2eme_annee_informatique", label:"2ème année Informatique", filiere:"informatique", tarif:40},
+  {value:"2eme_annee_eco", label:"2ème année Économie & Gestion", filiere:"economie_gestion", tarif:40},
+  {value:"3eme_annee_sciences", label:"3ème année Sciences", filiere:"sciences", tarif:40},
+  {value:"3eme_annee_techniques", label:"3ème année Sciences Techniques", filiere:"sciences_techniques", tarif:40},
+  {value:"3eme_annee_informatique", label:"3ème année Informatique", filiere:"informatique", tarif:40},
+  {value:"3eme_annee_eco", label:"3ème année Économie & Gestion", filiere:"economie_gestion", tarif:40},
+  {value:"bac_sciences", label:"Bac Sciences", filiere:"sciences", tarif:50},
+  {value:"bac_techniques", label:"Bac Sciences Techniques", filiere:"sciences_techniques", tarif:50},
+  {value:"bac_informatique", label:"Bac Informatique", filiere:"informatique", tarif:50},
+  {value:"bac_eco", label:"Bac Économie & Gestion", filiere:"economie_gestion", tarif:50},
+  {value:"college", label:"Collège", filiere:"college", tarif:null},
+  {value:"autre", label:"Autre", filiere:"autre", tarif:null},
+];
+const GROUP_COLORS = ["#0E8F73","#E0A526","#C2412D","#2457A6","#7A4FC9","#D9722B"];
+function groupColor(key){ let h=0; for(const c of String(key)) h=(h*31+c.charCodeAt(0))>>>0; return GROUP_COLORS[h%GROUP_COLORS.length]; }
+
+/* ============================================================
+   APPLICATION INSTALLABLE (PWA)
+   ============================================================ */
+let deferredInstall = null;
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+window.addEventListener("beforeinstallprompt", (e)=>{ e.preventDefault(); deferredInstall = e; document.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot); });
+window.addEventListener("appinstalled", ()=>{ deferredInstall = null; document.querySelectorAll("[data-install-slot]").forEach(el=>el.innerHTML=""); });
+if("serviceWorker" in navigator){ window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }); }
+
+function installSlotHTML(){ return isStandalone() ? "" : `<div data-install-slot></div>`; }
+function fillInstallSlot(el){
+  if(isStandalone() || sessionStorageSafe("get","hideInstall")){ el.innerHTML=""; return; }
+  const ua = navigator.userAgent;
+  const isIOS = /iphone|ipad|ipod/i.test(ua);
+  let text, btn = "";
+  if(deferredInstall){
+    text = `<b>Installe l'application ✨</b>Ajoute Espace Maths sur ton écran d'accueil, comme une vraie app.`;
+    btn = `<button class="btn btn-primary" data-do-install>📲 Installer</button>`;
+  } else if(isIOS){
+    text = `<b>Installe l'application ✨</b>Dans Safari : touche <strong>Partager</strong> (le carré avec la flèche ⬆️) puis <strong>« Sur l'écran d'accueil »</strong>.`;
+  } else {
+    text = `<b>Installe l'application ✨</b>Dans le menu du navigateur (⋮), choisis <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong>.`;
+  }
+  el.innerHTML = `<div class="install-card"><img src="icon-192.png" alt=""><div class="it">${text}</div>${btn}<button class="x" data-hide-install title="Masquer">✕</button></div>`;
+  const b = el.querySelector("[data-do-install]");
+  if(b) b.onclick = async ()=>{ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; el.innerHTML=""; };
+  el.querySelector("[data-hide-install]").onclick = ()=>{ sessionStorageSafe("set","hideInstall"); el.innerHTML=""; };
+}
+function sessionStorageSafe(op,key){ try{ if(op==="get") return localStorage.getItem(key)==="1"; localStorage.setItem(key,"1"); }catch(e){ return false; } }
+
+function niveauInfo(label){ return NIVEAUX.find(n=>n.label===label); }
+
+const app = document.getElementById("app");
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+/* Identifiant par numéro de téléphone (pas besoin d'email) */
+const PHONE_DOMAIN = "espacemaths.app";
+function normalizePhone(v){
+  let d = String(v||"").replace(/[^0-9]/g,"");
+  if(d.startsWith("00")) d = d.slice(2);
+  if(d.startsWith("216") && d.length === 11) d = d.slice(3);
+  return d;
+}
+function phoneToEmail(digits){ return `tel${digits}@${PHONE_DOMAIN}`; }
+function loginIdToEmail(input){
+  const v = String(input||"").trim();
+  if(v.includes("@")) return v.toLowerCase();        // le prof peut garder son email
+  const d = normalizePhone(v);
+  return d ? phoneToEmail(d) : "";
+}
+function randomCode(){ return String(Math.floor(100000 + Math.random()*900000)); }
+
+async function init(){
+  const { data: { session } } = await sb.auth.getSession();
+  state.session = session;
+  if(session){ await loadProfile(); }
+  render();
+  sb.auth.onAuthStateChange((_event, session) => {
+    state.session = session;
+    if(session){ loadProfile().then(render); }
+    else { state.profile = null; render(); }
+  });
+}
+
+async function loadProfile(){
+  const uid = state.session.user.id;
+  let { data } = await sb.from("profiles").select("*").eq("id", uid).single();
+  if(!data){
+    const { data: profExists } = await sb.rpc("any_prof_exists");
+    const role = profExists ? "eleve" : "prof";
+    const fullName = state.session.user.user_metadata?.full_name || state.session.user.email;
+    const { data: created } = await sb.from("profiles").insert({
+      id: uid, role, full_name: fullName
+    }).select().single();
+    data = created;
+  }
+  state.profile = data;
+  if(data.role === "eleve"){
+    const { data: existingStudent } = await sb.from("students").select("id").eq("profile_id", uid).maybeSingle();
+    if(!existingStudent){
+      const niveauChoisi = state.session.user.user_metadata?.niveau;
+      const ni = niveauInfo(niveauChoisi);
+      await sb.from("students").insert({
+        profile_id: uid,
+        full_name: data.full_name,
+        niveau: ni ? ni.label : (niveauChoisi || "À définir"),
+        filiere: ni ? ni.filiere : "autre",
+        telephone: state.session.user.user_metadata?.telephone || null,
+      });
+    }
+  }
+}
+
+function renderAuth(){
+  app.innerHTML = `
+  <div class="auth-wrap">
+    <span class="glyph" style="font-size:9rem; left:6%; top:8%; --r:-8deg;">∑</span>
+    <span class="glyph" style="font-size:7rem; right:8%; top:14%; --r:10deg; animation-delay:-3s;">π</span>
+    <span class="glyph" style="font-size:8rem; left:12%; bottom:6%; --r:6deg; animation-delay:-5s;">√</span>
+    <span class="glyph" style="font-size:9rem; right:10%; bottom:8%; --r:-6deg; animation-delay:-2s;">∫</span>
+    <div class="auth-card">
+      <div class="auth-prof">
+        <div class="portrait sm"><img src="ecole.png" alt="École"></div>
+        <div class="hand">Les maths avec<br>Ahmed Khemir<small>Professeur de mathématiques · Korba</small></div>
+      </div>
+      <div class="auth-mark">Espace Maths</div>
+      <div class="auth-sub" id="auth-sub">Connecte-toi pour continuer</div>
+      <div id="auth-msg"></div>
+      <form id="auth-form">
+        <div class="field" id="name-field" style="display:none">
+          <label>Nom complet</label>
+          <input type="text" id="f-name" autocomplete="name">
+        </div>
+        <div class="field" id="niveau-field" style="display:none">
+          <label>Ta section / niveau</label>
+          <select id="f-niveau">
+            ${NIVEAUX.map(n=>`<option value="${n.label}">${n.label}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label id="id-label">Numéro de téléphone (ou email)</label>
+          <input type="text" id="f-email" required autocomplete="username" inputmode="text" placeholder="Ex : 22 123 456">
+          <div id="id-hint" style="font-size:.78rem; color:var(--chalk-dim); margin-top:6px; display:none;">Ce numéro sera ton identifiant pour te connecter. Pas besoin d'email.</div>
+        </div>
+        <div class="field">
+          <label>Mot de passe</label>
+          <input type="password" id="f-password" required autocomplete="current-password" minlength="6">
+          <div id="forgot-hint" style="font-size:.78rem; color:var(--chalk-dim); margin-top:6px;">Mot de passe oublié ? Demande à ton professeur de le réinitialiser.</div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="auth-submit">Se connecter</button>
+      </form>
+      <div class="auth-toggle">
+        <span id="toggle-label">Pas encore de compte ?</span>
+        <button id="toggle-mode">S'inscrire</button>
+      </div>
+    </div>
+  </div>`;
+
+  let mode = "login";
+  const form = document.getElementById("auth-form");
+  const nameField = document.getElementById("name-field");
+  const niveauField = document.getElementById("niveau-field");
+  const toggleBtn = document.getElementById("toggle-mode");
+  const toggleLabel = document.getElementById("toggle-label");
+  const submitBtn = document.getElementById("auth-submit");
+  const sub = document.getElementById("auth-sub");
+  const msg = document.getElementById("auth-msg");
+
+  toggleBtn.onclick = () => {
+    mode = mode === "login" ? "signup" : "login";
+    nameField.style.display = mode === "signup" ? "block" : "none";
+    niveauField.style.display = mode === "signup" ? "block" : "none";
+    submitBtn.textContent = mode === "signup" ? "Créer mon compte" : "Se connecter";
+    toggleLabel.textContent = mode === "signup" ? "Déjà un compte ?" : "Pas encore de compte ?";
+    toggleBtn.textContent = mode === "signup" ? "Se connecter" : "S'inscrire";
+    sub.textContent = mode === "signup" ? "Crée ton compte pour accéder à l'espace" : "Connecte-toi pour continuer";
+    const idInput = document.getElementById("f-email");
+    document.getElementById("id-label").textContent = mode === "signup" ? "Ton numéro de téléphone" : "Numéro de téléphone (ou email)";
+    idInput.type = mode === "signup" ? "tel" : "text";
+    idInput.inputMode = mode === "signup" ? "numeric" : "text";
+    document.getElementById("id-hint").style.display = mode === "signup" ? "block" : "none";
+    document.getElementById("forgot-hint").style.display = mode === "signup" ? "none" : "block";
+    document.getElementById("f-password").autocomplete = mode === "signup" ? "new-password" : "current-password";
+    msg.innerHTML = "";
+  };
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    msg.innerHTML = "";
+    const rawId = document.getElementById("f-email").value.trim();
+    const password = document.getElementById("f-password").value;
+    const full_name = document.getElementById("f-name").value.trim();
+    const niveau = document.getElementById("f-niveau").value;
+    submitBtn.disabled = true;
+    try{
+      if(mode === "signup"){
+        if(!full_name) throw new Error("Indique ton nom complet.");
+        const phone = normalizePhone(rawId);
+        if(phone.length < 8 || phone.length > 15 || rawId.includes("@")) throw new Error("Numéro de téléphone invalide (8 chiffres, ex : 22 123 456).");
+        const email = phoneToEmail(phone);
+        const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name, niveau, telephone: phone } } });
+        if(error) throw error;
+        if(!data.session){
+          const r = await sb.auth.signInWithPassword({ email, password });
+          if(r.error) throw r.error;
+        }
+      } else {
+        const email = loginIdToEmail(rawId);
+        if(!email) throw new Error("Saisis ton numéro de téléphone.");
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if(error) throw error;
+      }
+    }catch(err){
+      msg.innerHTML = `<div class="auth-error">${translateAuthError(err.message)}</div>`;
+    }finally{
+      submitBtn.disabled = false;
+    }
+  };
+}
+
+function translateAuthError(m){
+  if(/invalid login credentials/i.test(m)) return "Numéro (ou email) ou mot de passe incorrect.";
+  if(/already registered|already been registered|user_already_exists/i.test(m)) return "Un compte existe déjà avec ce numéro. Connecte-toi, ou demande à ton professeur de réinitialiser ton mot de passe.";
+  if(/password/i.test(m) && /6/i.test(m)) return "Le mot de passe doit contenir au moins 6 caractères.";
+  if(/rate limit|too many/i.test(m)) return "Trop de tentatives. Attends une minute puis réessaie.";
+  if(/email.*invalid|invalid.*email/i.test(m)) return "Numéro invalide. Vérifie-le et réessaie.";
+  return m;
+}
+
+async function logout(){ state.route = "dashboard"; await sb.auth.signOut(); }
+
+/* ============================================================
+   SHELL / NAVIGATION
+   ============================================================ */
+const NAV_PROF = [
+  {id:"dashboard", label:"Tableau de bord", icon:"📊"},
+  {id:"students", label:"Élèves", icon:"🎓"},
+  {id:"sessions", label:"Séances", icon:"⏱️"},
+  {id:"payments", label:"Paiements", icon:"💳"},
+  {id:"absences", label:"Absences", icon:"🗓️"},
+  {id:"grades", label:"Notes", icon:"📝"},
+  {id:"resources", label:"Ressources", icon:"📚"},
+  {id:"logout", label:"Déconnexion", icon:"⏻"},
+];
+const NAV_ELEVE = [
+  {id:"dashboard", label:"Mon espace", icon:"🏠"},
+  {id:"my-sessions", label:"Mes séances", icon:"⏱️"},
+  {id:"my-payments", label:"Mes paiements", icon:"💳"},
+  {id:"resources", label:"Ressources", icon:"📚"},
+  {id:"messages", label:"Messages", icon:"💬"},
+  {id:"logout", label:"Déconnexion", icon:"⏻"},
+];
+
+async function renderShell(){
+  const isProf = state.profile.role === "prof";
+  const nav = isProf ? NAV_PROF : NAV_ELEVE;
+  app.innerHTML = `
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-logo">π</span><span>Espace Maths</span></div>
+        <div class="nav-list">
+          ${nav.map(n => `<button class="nav-item ${state.route===n.id?'active':''}" data-route="${n.id}"><span>${n.icon}</span> ${n.label} <span class="nav-badge" data-badge="${n.id}" style="display:none; margin-left:auto; background:var(--danger); color:#fff; font-size:0.68rem; border-radius:10px; padding:1px 7px;"></span></button>`).join("")}
+        </div>
+        <div class="sidebar-foot">
+          <div class="who"><div class="who-row">${isProf?`<div class="portrait sm" style="width:46px;height:46px;"><img src="ecole.png" alt=""></div>`:""}<div><strong>${state.profile.full_name}</strong><br><span style="opacity:0.7">${isProf?"Professeur":"Élève"}</span></div></div></div>
+        </div>
+      </aside>
+      <main class="main" id="main"></main>
+    </div>
+  `;
+  document.querySelectorAll(".nav-item[data-route]").forEach(btn=>{
+    btn.style.display = "flex";
+    btn.onclick = () => {
+      if(btn.dataset.route === "logout"){ logout(); return; }
+      state.route = btn.dataset.route; render();
+    };
+  });
+  renderPage();
+  updateNavBadges(isProf);
+}
+
+async function updateNavBadges(isProf){
+  const { data: unread } = await sb.from("chat_messages").select("student_id, sender").eq("sender", isProf ? "eleve" : "prof").eq("read", false);
+  if(!unread) return;
+  if(isProf){
+    const badge = document.querySelector('[data-badge="students"]');
+    if(badge && unread.length>0){ badge.textContent = unread.length; badge.style.display = "inline-block"; }
+  } else {
+    const badge = document.querySelector('[data-badge="messages"]');
+    if(badge && unread.length>0){ badge.textContent = unread.length; badge.style.display = "inline-block"; }
+  }
+}
+
+function render(){
+  if(!state.session || !state.profile){ renderAuth(); return; }
+  renderShell();
+}
+
+async function renderPage(){
+  const main = document.getElementById("main");
+  main.innerHTML = `<div class="empty-state">Chargement…</div>`;
+  const isProf = state.profile.role === "prof";
+  const allowedRoutes = isProf ? NAV_PROF.map(n=>n.id) : NAV_ELEVE.map(n=>n.id);
+  if(!allowedRoutes.includes(state.route)){ state.route = "dashboard"; }
+  try{
+    if(state.route === "dashboard") return isProf ? renderProfDashboard(main) : renderEleveDashboard(main);
+    if(isProf && state.route === "students") return renderStudents(main);
+    if(isProf && state.route === "sessions") return renderSessions(main);
+    if(isProf && state.route === "payments") return renderPayments(main);
+    if(isProf && state.route === "absences") return renderAbsences(main);
+    if(isProf && state.route === "grades") return renderGrades(main);
+    if(state.route === "resources") return renderResources(main, isProf);
+    if(isProf && state.route === "planning") return renderPlanning(main);
+    if(!isProf && state.route === "my-sessions") return renderMySessions(main);
+    if(!isProf && state.route === "my-payments") return renderMyPayments(main);
+    if(!isProf && state.route === "messages") return renderMyMessages(main);
+  }catch(err){
+    main.innerHTML = `<div class="empty-state">Erreur : ${err.message}</div>`;
+  }
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function fmtDate(d){ if(!d) return "—"; const dt = new Date(d); return dt.toLocaleDateString("fr-FR"); }
+function fmtTime(t){ return t ? t.slice(0,5) : "—"; }
+function fmtMoney(n){ return (n===null||n===undefined) ? "—" : `${Number(n).toFixed(2)} DT`; }
+function openModal(html){
+  const wrap = document.createElement("div");
+  wrap.className = "overlay";
+  wrap.innerHTML = `<div class="modal">${html}</div>`;
+  wrap.onclick = (e)=>{ if(e.target===wrap) wrap.remove(); };
+  document.body.appendChild(wrap);
+  return wrap;
+}
+function counterBadge(n){
+  const cls = n < 0 ? 'tag-warn' : (n >= 4 ? 'tag-bad' : 'tag-ok');
+  return `<span class="tag ${cls}" style="font-family:var(--serif); font-size:0.9rem; min-width:22px; text-align:center;" title="Séances depuis le dernier paiement">${n}</span>`;
+}
+
+/* ============================================================
+   TABLEAU DE BORD — PROF
+   ============================================================ */
+async function renderProfDashboard(main){
+  const [{count:nbEleves}, {count:nbAbsences}, {data:paiements}] = await Promise.all([
+    sb.from("students").select("*", {count:"exact", head:true}).eq("actif", true),
+    sb.from("absences").select("*", {count:"exact", head:true}).gte("date_absence", new Date(Date.now()-30*86400000).toISOString().slice(0,10)),
+    sb.from("payments").select("montant, statut, date_paiement").gte("date_paiement", new Date(Date.now()-30*86400000).toISOString().slice(0,10)),
+  ]);
+  const totalMois = (paiements||[]).filter(p=>p.statut==='paye').reduce((a,p)=>a+Number(p.montant),0);
+  const enRetard = (paiements||[]).filter(p=>p.statut==='en_retard').length;
+
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Tableau de bord</h1><div class="page-sub">Vue d'ensemble de ton activité</div></div></div>
+    ${installSlotHTML()}
+    <div class="cards-row">
+      <div class="stat-card" data-glyph="π"><div class="stat-num">${nbEleves ?? 0}</div><div class="stat-label">Élèves actifs</div></div>
+      <div class="stat-card" data-glyph="∑"><div class="stat-num">${fmtMoney(totalMois)}</div><div class="stat-label">Encaissé (30j)</div></div>
+      <div class="stat-card" data-glyph="!"><div class="stat-num">${enRetard}</div><div class="stat-label">Paiements en retard</div></div>
+      <div class="stat-card" data-glyph="∅"><div class="stat-num">${nbAbsences ?? 0}</div><div class="stat-label">Absences (30j)</div></div>
+    </div>
+    <div class="hero">
+      <span class="glyph">∫</span>
+      <div class="hero-row">
+        <div class="portrait"><img src="ecole.png" alt="École"></div>
+        <div>
+          <div class="hand-note">Bonjour, prof ! ✏️</div>
+          <h2>Bienvenue, ${state.profile.full_name || "Professeur"} 👋</h2>
+          <p>Gère tes élèves, suis les séances et paiements (tous les 4 séances), note les absences, publie des ressources de cours et discute avec tes élèves.</p>
+        </div>
+      </div>
+      <div class="quick" style="margin-top:20px;">
+        <button class="btn" data-go="students">🎓 Mes élèves</button>
+        <button class="btn" data-go="payments">💳 Paiements</button>
+        <button class="btn" data-go="resources">📚 Ressources</button>
+      </div>
+    </div>
+  `;
+  main.querySelectorAll("[data-go]").forEach(b=> b.onclick = ()=>{ state.route = b.dataset.go; render(); });
+  main.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot);
+}
+
+async function renderEleveDashboard(main){
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Mon espace</h1><div class="page-sub">Bienvenue, ${state.profile.full_name}</div></div></div>
+    ${installSlotHTML()}
+    <div class="hero">
+      <span class="glyph">π</span>
+      <div class="hero-row">
+        <div class="portrait"><img src="ecole.png" alt="Une école et ses élèves"></div>
+        <div>
+          <div class="hand-note">Ton prof t'attend ! ✏️</div>
+          <h2>Salut ${state.profile.full_name || ""} 👋</h2>
+          <p>Consulte tes séances, tes paiements, les ressources de cours de ton niveau et discute avec ton professeur <strong>Ahmed Khemir</strong>.</p>
+        </div>
+      </div>
+      <div class="quick" style="margin-top:20px;">
+        <button class="btn" data-go="my-sessions">⏱️ Mes séances</button>
+        <button class="btn" data-go="my-payments">💳 Paiements</button>
+        <button class="btn" data-go="resources">📚 Ressources</button>
+        <button class="btn" data-go="messages">💬 Messages</button>
+      </div>
+    </div>
+  `;
+  main.querySelectorAll("[data-go]").forEach(b=> b.onclick = ()=>{ state.route = b.dataset.go; render(); });
+  main.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot);
+}
+
+/* ============================================================
+   ÉLÈVES (prof)
+   ============================================================ */
+async function renderStudents(main){
+  const { data: students, error } = await sb.from("students").select("*").order("full_name");
+  if(error) throw error;
+  const { data: unread } = await sb.from("chat_messages").select("student_id").eq("sender","eleve").eq("read", false);
+  const unreadMap = {};
+  (unread||[]).forEach(m=>{ unreadMap[m.student_id] = (unreadMap[m.student_id]||0) + 1; });
+  const q = (state.studentsSearch||"").toLowerCase().trim();
+  const filtered = students.filter(s=>{
+    if(!q) return true;
+    return s.full_name.toLowerCase().includes(q) || (s.niveau||"").toLowerCase().includes(q);
+  });
+
+  const groups = {};
+  filtered.forEach(s=>{
+    const key = s.niveau || "Autre";
+    if(!groups[key]) groups[key] = [];
+    groups[key].push(s);
+  });
+  const orderedKeys = [
+    ...NIVEAUX.map(n=>n.label).filter(k=>groups[k]),
+    ...Object.keys(groups).filter(k=>!NIVEAUX.some(n=>n.label===k)).sort()
+  ];
+
+  function studentRow(s){
+    const ni = niveauInfo(s.niveau);
+    const cnt = s.seances_non_payees || 0;
+    return `
+            <tr>
+              <td>${s.full_name}${s.telephone ? `<div style="font-size:.75rem; color:var(--chalk-dim); margin-top:2px;">📱 ${s.telephone}</div>` : ''}</td>
+              <td>${ni && ni.tarif ? fmtMoney(ni.tarif) : '—'}</td>
+              <td>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  ${counterBadge(cnt)}
+                  <button class="icon-btn" data-minus-session="${s.id}" title="Retirer une séance" style="padding:2px 6px;">−</button>
+                  <button class="icon-btn" data-plus-session="${s.id}" title="Ajouter une séance effectuée" style="padding:2px 6px;">+</button>
+                  <button class="icon-btn" data-pay="${s.id}" title="Enregistrer le paiement dû" style="padding:2px 6px;">💰</button>
+                </div>
+              </td>
+              <td>${s.parent_phone || "—"}</td>
+              <td><span class="tag ${s.actif?'tag-ok':'tag-bad'}">${s.actif?'Actif':'Inactif'}</span></td>
+              <td style="text-align:right; white-space:nowrap;">
+                <button class="icon-btn" data-chat="${s.id}" title="Discuter" style="position:relative;">💬${unreadMap[s.id] ? `<span style="position:absolute; top:-2px; right:-2px; background:var(--danger); color:#fff; font-size:0.62rem; border-radius:50%; min-width:15px; height:15px; display:inline-flex; align-items:center; justify-content:center; padding:0 2px;">${unreadMap[s.id]}</span>` : ''}</button>
+                <span style="display:inline-block; width:10px;"></span>
+                ${s.profile_id ? `<button class="icon-btn" data-reset="${s.id}" title="Réinitialiser le mot de passe">🔑</button><span style="display:inline-block; width:10px;"></span>` : ''}
+                <button class="icon-btn" data-edit="${s.id}" title="Modifier">✎</button>
+                <span style="display:inline-block; width:14px;"></span>
+                <button class="icon-btn" data-del="${s.id}" title="Supprimer" style="color:var(--danger);">✕</button>
+              </td>
+            </tr>`;
+  }
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Élèves</h1><div class="page-sub">${filtered.length} / ${students.length} élève(s)</div></div>
+      <button class="btn btn-primary" id="add-student" style="width:auto;">+ Ajouter un élève</button>
+    </div>
+    <div class="toolbar">
+      <input class="search-input" id="search-students" placeholder="Rechercher par nom ou section…" value="${state.studentsSearch||""}">
+    </div>
+    ${filtered.length===0 ? `<div class="panel"><div class="empty-state">Aucun élève ne correspond.</div></div>` :
+      orderedKeys.map(key=>`
+        <div class="panel">
+          <h2 class="group-title" style="--gc:${groupColor(key)};">${key} <span class="group-count">${groups[key].length} élève${groups[key].length>1?"s":""}</span></h2>
+          <table>
+            <thead><tr><th>Nom</th><th>Tarif / 4 séances</th><th>Cycle</th><th>Contact parent</th><th>Statut</th><th></th></tr></thead>
+            <tbody>${groups[key].map(studentRow).join("")}</tbody>
+          </table>
+        </div>
+      `).join("")}
+  `;
+
+  document.getElementById("search-students").oninput = (e)=>{ state.studentsSearch = e.target.value; renderStudents(main); };
+  document.getElementById("add-student").onclick = () => openStudentForm();
+  document.querySelectorAll("[data-plus-session]").forEach(b=> b.onclick = async ()=>{
+    const s = students.find(x=>x.id===b.dataset.plusSession);
+    await sb.from("students").update({ seances_non_payees: (s.seances_non_payees||0) + 1 }).eq("id", s.id);
+    renderPage();
+  });
+  document.querySelectorAll("[data-minus-session]").forEach(b=> b.onclick = async ()=>{
+    const s = students.find(x=>x.id===b.dataset.minusSession);
+    const current = s.seances_non_payees || 0;
+    if(current === 0){ return; }
+    await sb.from("students").update({ seances_non_payees: current - 1 }).eq("id", s.id);
+    renderPage();
+  });
+  document.querySelectorAll("[data-pay]").forEach(b=> b.onclick = ()=> openQuickPaymentForm(students.find(s=>s.id===b.dataset.pay)));
+  document.querySelectorAll("[data-chat]").forEach(b=> b.onclick = ()=> openChatModal(students.find(s=>s.id===b.dataset.chat), true));
+  document.querySelectorAll("[data-edit]").forEach(b=> b.onclick = ()=> openStudentForm(students.find(s=>s.id===b.dataset.edit)));
+  document.querySelectorAll("[data-reset]").forEach(b=> b.onclick = ()=> openResetPassword(students.find(s=>s.id===b.dataset.reset)));
+  document.querySelectorAll("[data-del]").forEach(b=> b.onclick = async ()=>{
+    if(confirm("Supprimer définitivement cet élève, ses données ET son compte de connexion (email libéré pour une nouvelle inscription) ?")){
+      const { error } = await sb.rpc("delete_student_account", { student_uuid: b.dataset.del });
+      if(error){ alert("Erreur : " + error.message); return; }
+      renderPage();
+    }
+  });
+}
+
+/* ============================================================
+   RÉINITIALISER LE MOT DE PASSE D'UN ÉLÈVE (prof)
+   ============================================================ */
+function openResetPassword(student){
+  const modal = openModal(`
+    <h2>🔑 Nouveau mot de passe</h2>
+    <p style="color:var(--chalk-dim); font-size:.88rem; margin-bottom:14px;">
+      Élève : <strong>${student.full_name}</strong>${student.telephone ? ` · 📱 ${student.telephone}` : ""}<br>
+      Choisis un mot de passe (6 caractères minimum) puis communique-le à l'élève. Il pourra se connecter tout de suite avec.
+    </p>
+    <form id="reset-form">
+      <div class="field"><label>Nouveau mot de passe</label><input type="text" id="rp-pass" required minlength="6" value="${randomCode()}" autocomplete="off"></div>
+      <div id="rp-msg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">Enregistrer</button>
+      </div>
+    </form>
+  `);
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#reset-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const pass = modal.querySelector("#rp-pass").value.trim();
+    const { error } = await sb.rpc("reset_student_password", { student_uuid: student.id, new_password: pass });
+    const out = modal.querySelector("#rp-msg");
+    if(error){ out.innerHTML = `<div class="auth-error">${error.message}</div>`; return; }
+    out.innerHTML = `<div class="auth-note">✅ Mot de passe enregistré : <strong style="font-size:1.1rem;">${pass}</strong><br>Donne-le à ${student.full_name}${student.telephone ? ` (identifiant : ${student.telephone})` : ""}.</div>`;
+    modal.querySelector(".modal-actions").innerHTML = `<button type="button" class="btn btn-primary" style="width:auto;" id="done-btn">Terminé</button>`;
+    modal.querySelector("#done-btn").onclick = ()=> modal.remove();
+  };
+}
+
+/* ============================================================
+   PAIEMENT RAPIDE — calcule la différence entre séances étudiées et payées
+   ============================================================ */
+async function openQuickPaymentForm(student){
+  const count = student.seances_non_payees || 0;
+  const ni = niveauInfo(student.niveau);
+  const tarif = ni && ni.tarif ? ni.tarif : 0;           // prix de 4 séances
+  const prixSeance = tarif ? tarif / 4 : 0;               // 50 DT -> 12.5 / 40 DT -> 10
+  const suggested = tarif ? tarif.toFixed(2) : "";
+  const defSeances = tarif ? 4 : "";
+  const modal = openModal(`
+    <h2>Paiement — ${student.full_name}</h2>
+    <p style="color:var(--chalk-dim); font-size:0.85rem; margin-bottom:14px;">
+      Compteur actuel : <strong>${count}</strong> séance(s).
+      ${tarif ? `Tarif : ${tarif} DT pour 4 séances (${prixSeance} DT la séance).` : `Précise le niveau de l'élève pour un calcul automatique, ou saisis le nombre de séances à la main.`}
+    </p>
+    <form id="quick-payment-form">
+      <div class="field"><label>Montant reçu (DT)</label><input required type="number" step="0.01" min="0" id="qp-montant" value="${suggested}"></div>
+      <div class="field"><label>Séances payées (calculé automatiquement, modifiable)</label><input required type="number" step="1" min="1" id="qp-seances" value="${defSeances}"></div>
+      <div id="qp-result" style="background:rgba(14,143,115,.10); border:1px solid var(--teal); color:var(--chalk); padding:10px 12px; border-radius:12px; font-size:0.88rem; margin-bottom:16px;"></div>
+      <div class="field"><label>Date</label><input required type="date" id="qp-date" value="${new Date().toISOString().slice(0,10)}"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">Enregistrer le paiement</button>
+      </div>
+    </form>
+  `);
+  const inMontant = modal.querySelector("#qp-montant");
+  const inSeances = modal.querySelector("#qp-seances");
+  const result = modal.querySelector("#qp-result");
+  function refresh(){
+    const n = parseInt(inSeances.value, 10) || 0;
+    result.innerHTML = `Compteur : <strong>${count}</strong> − <strong>${n}</strong> = <strong>${count - n}</strong>`;
+  }
+  inMontant.oninput = ()=>{
+    if(prixSeance){
+      const m = parseFloat(inMontant.value) || 0;
+      inSeances.value = Math.round(m / prixSeance);
+    }
+    refresh();
+  };
+  inSeances.oninput = refresh;
+  refresh();
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#quick-payment-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const n = parseInt(inSeances.value, 10);
+    if(!n || n < 1){ alert("Indique le nombre de séances payées."); return; }
+    await sb.from("payments").insert({
+      student_id: student.id,
+      montant: inMontant.value,
+      date_paiement: modal.querySelector("#qp-date").value,
+      periode_couverte: n + " séance" + (n>1?"s":""),
+      statut: "paye",
+    });
+    await sb.from("students").update({ seances_non_payees: count - n }).eq("id", student.id);
+    modal.remove();
+    renderPage();
+  };
+}
+
+/* ============================================================
+   MESSAGERIE PROF <-> ÉLÈVE
+   ============================================================ */
+async function openChatModal(student, isProfSide){
+  const modal = openModal(`
+    <h2>Discussion — ${student.full_name}</h2>
+    <div id="chat-messages" style="max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:14px; padding:4px;"></div>
+    <form id="chat-form" style="display:flex; gap:8px;">
+      <input id="chat-input" placeholder="Écris un message…" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--chalk);" autocomplete="off">
+      <button type="submit" class="btn btn-primary" style="width:auto;">Envoyer</button>
+    </form>
+    <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancel-btn">Fermer</button></div>
+  `);
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+
+  async function loadMessages(){
+    const { data: messages } = await sb.from("chat_messages").select("*").eq("student_id", student.id).order("created_at");
+    const box = modal.querySelector("#chat-messages");
+    if(!messages || messages.length===0){
+      box.innerHTML = `<div style="color:var(--chalk-dim); font-size:0.85rem; text-align:center; padding:20px 0;">Aucun message pour l'instant.</div>`;
+    } else {
+      box.innerHTML = messages.map(m=>{
+        const mine = isProfSide ? m.sender==='prof' : m.sender==='eleve';
+        return `<div style="align-self:${mine?'flex-end':'flex-start'}; max-width:80%; background:${mine?'var(--accent-dim)':'var(--surface-2)'}; color:var(--chalk); padding:8px 12px; border-radius:10px; font-size:0.88rem;">
+          ${m.content}
+          <div style="font-size:0.68rem; color:var(--chalk-dim); margin-top:3px;">${new Date(m.created_at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>
+        </div>`;
+      }).join("");
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+  await loadMessages();
+  await sb.from("chat_messages").update({ read: true }).eq("student_id", student.id).eq("sender", "eleve").eq("read", false);
+
+  modal.querySelector("#chat-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const input = modal.querySelector("#chat-input");
+    const content = input.value.trim();
+    if(!content) return;
+    input.value = "";
+    await sb.from("chat_messages").insert({
+      student_id: student.id,
+      sender: isProfSide ? "prof" : "eleve",
+      content,
+    });
+    await loadMessages();
+  };
+}
+
+async function renderMyMessages(main){
+  const me = await myStudentRow();
+  if(!me){ main.innerHTML = `<div class="empty-state">Ton profil n'est pas encore lié à une fiche élève. Contacte ton professeur.</div>`; return; }
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Messages</h1><div class="page-sub">Discussion avec ton professeur</div></div></div>
+    <div class="panel">
+      <div id="chat-messages" style="max-height:50vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:14px; padding:4px;"></div>
+      <form id="chat-form" style="display:flex; gap:8px;">
+        <input id="chat-input" placeholder="Écris un message…" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--chalk);" autocomplete="off">
+        <button type="submit" class="btn btn-primary" style="width:auto;">Envoyer</button>
+      </form>
+    </div>
+  `;
+  async function loadMessages(){
+    const { data: messages } = await sb.from("chat_messages").select("*").eq("student_id", me.id).order("created_at");
+    const box = document.getElementById("chat-messages");
+    if(!messages || messages.length===0){
+      box.innerHTML = `<div style="color:var(--chalk-dim); font-size:0.85rem; text-align:center; padding:20px 0;">Aucun message pour l'instant.</div>`;
+    } else {
+      box.innerHTML = messages.map(m=>{
+        const mine = m.sender==='eleve';
+        return `<div style="align-self:${mine?'flex-end':'flex-start'}; max-width:80%; background:${mine?'var(--accent-dim)':'var(--surface-2)'}; color:var(--chalk); padding:8px 12px; border-radius:10px; font-size:0.88rem;">
+          ${m.content}
+          <div style="font-size:0.68rem; color:var(--chalk-dim); margin-top:3px;">${new Date(m.created_at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>
+        </div>`;
+      }).join("");
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+  await loadMessages();
+  await sb.from("chat_messages").update({ read: true }).eq("student_id", me.id).eq("sender", "prof").eq("read", false);
+  document.getElementById("chat-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const input = document.getElementById("chat-input");
+    const content = input.value.trim();
+    if(!content) return;
+    input.value = "";
+    await sb.from("chat_messages").insert({ student_id: me.id, sender: "eleve", content });
+    await loadMessages();
+  };
+}
+
+async function openStudentForm(student){
+  const isEdit = !!student;
+  const currentNiveauIsPreset = student ? !!niveauInfo(student.niveau) : true;
+  const { data: eleveProfiles } = await sb.from("profiles").select("id, full_name").eq("role","eleve").order("full_name");
+  const modal = openModal(`
+    <h2>${isEdit? "Modifier l'élève" : "Ajouter un élève"}</h2>
+    <form id="student-form">
+      <div class="field"><label>Nom complet</label><input required id="s-name" value="${student?.full_name||''}"></div>
+      <div class="field"><label>Section / Niveau</label>
+        <select id="s-niveau">
+          ${NIVEAUX.map(n=>`<option value="${n.label}" ${student?.niveau===n.label?'selected':''}>${n.label}${n.tarif?` — ${n.tarif} DT / 4 séances`:''}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field" id="custom-niveau-field" style="display:${!currentNiveauIsPreset?'block':'none'};">
+        <label>Préciser le niveau</label><input id="s-niveau-custom" value="${!currentNiveauIsPreset && student ? student.niveau : ''}">
+      </div>
+      <div class="field"><label>Compte élève lié</label>
+        <select id="s-profile">
+          <option value="">Aucun (pas encore de compte)</option>
+          ${(eleveProfiles||[]).map(p=>`<option value="${p.id}" ${student?.profile_id===p.id?'selected':''}>${p.full_name}</option>`).join("")}
+        </select>
+        <div style="color:var(--chalk-dim); font-size:0.78rem; margin-top:4px;">Permet à l'élève de voir ses séances, paiements et ressources en se connectant. Il doit d'abord créer son compte via "S'inscrire".</div>
+      </div>
+      <div class="field"><label>Nom du parent</label><input id="s-parent-name" value="${student?.parent_name||''}"></div>
+      <div class="field"><label>Téléphone du parent</label><input id="s-parent-phone" value="${student?.parent_phone||''}"></div>
+      <div class="field"><label>Remarques</label><textarea id="s-notes" rows="2">${student?.notes_libres||''}</textarea></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">${isEdit?'Enregistrer':'Ajouter'}</button>
+      </div>
+    </form>
+  `);
+  const niveauSel = modal.querySelector("#s-niveau");
+  const customField = modal.querySelector("#custom-niveau-field");
+  niveauSel.onchange = ()=>{ customField.style.display = niveauSel.value === "Autre" ? "block":"none"; };
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#student-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const chosen = niveauSel.value;
+    const niveauFinal = (chosen === "Autre" && modal.querySelector("#s-niveau-custom").value.trim())
+      ? modal.querySelector("#s-niveau-custom").value.trim() : chosen;
+    const ni = niveauInfo(chosen);
+    const payload = {
+      full_name: modal.querySelector("#s-name").value.trim(),
+      niveau: niveauFinal,
+      filiere: ni ? ni.filiere : "autre",
+      profile_id: modal.querySelector("#s-profile").value || null,
+      parent_name: modal.querySelector("#s-parent-name").value.trim(),
+      parent_phone: modal.querySelector("#s-parent-phone").value.trim(),
+      notes_libres: modal.querySelector("#s-notes").value.trim(),
+    };
+    if(isEdit){ await sb.from("students").update(payload).eq("id", student.id); }
+    else { await sb.from("students").insert(payload); }
+    modal.remove();
+    renderPage();
+  };
+}
+
+/* ============================================================
+   SÉANCES (prof)
+   ============================================================ */
+async function renderSessions(main){
+  const [{data:sessions}, {data:students}] = await Promise.all([
+    sb.from("sessions").select("*, students(full_name, niveau)").order("date_seance", {ascending:false}),
+    sb.from("students").select("id, full_name, niveau").order("full_name"),
+  ]);
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Séances</h1><div class="page-sub">${sessions.length} séance(s) — paiement dû tous les 4 séances effectuées</div></div>
+      <button class="btn btn-primary" id="add-session" style="width:auto;">+ Ajouter une séance</button>
+    </div>
+    <div class="panel">
+      ${sessions.length===0? `<div class="empty-state">Aucune séance enregistrée.</div>` : `
+      <table>
+        <thead><tr><th>Élève</th><th>Date</th><th>Horaire</th><th>Lieu</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          ${sessions.map(s=>`
+            <tr>
+              <td>${s.students?.full_name||'—'}</td>
+              <td>${fmtDate(s.date_seance)}</td>
+              <td>${fmtTime(s.heure_debut)} – ${fmtTime(s.heure_fin)}</td>
+              <td>${s.lieu||'—'}</td>
+              <td>
+                <select class="mini-select" data-statut="${s.id}">
+                  <option value="planifie" ${s.statut==='planifie'?'selected':''}>Planifiée</option>
+                  <option value="effectue" ${s.statut==='effectue'?'selected':''}>Effectuée</option>
+                  <option value="absent" ${s.statut==='absent'?'selected':''}>Absence</option>
+                  <option value="annule" ${s.statut==='annule'?'selected':''}>Annulée</option>
+                </select>
+              </td>
+              <td style="text-align:right; white-space:nowrap;">
+                <button class="icon-btn" data-edit-session="${s.id}" title="Modifier">✎</button>
+                <span style="display:inline-block; width:14px;"></span><button class="icon-btn" data-del-session="${s.id}" title="Supprimer" style="color:var(--danger);">✕</button>
+              </td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`}
+    </div>
+  `;
+  document.getElementById("add-session").onclick = () => openSessionForm(students);
+  document.querySelectorAll("[data-edit-session]").forEach(b=> b.onclick = ()=> openSessionForm(students, sessions.find(s=>s.id===b.dataset.editSession)));
+  document.querySelectorAll("[data-statut]").forEach(sel=>{
+    sel.onchange = async ()=>{
+      const id = sel.dataset.statut;
+      const newStatut = sel.value;
+      await sb.from("sessions").update({statut:newStatut}).eq("id", id);
+      if(newStatut === "absent"){
+        const s = sessions.find(x=>x.id===id);
+        const { data: existing } = await sb.from("absences").select("id").eq("session_id", id).maybeSingle();
+        if(!existing){
+          await sb.from("absences").insert({ student_id: s.student_id, session_id: id, date_absence: s.date_seance, justifiee:false });
+        }
+      }
+      renderPage();
+    };
+  });
+  document.querySelectorAll("[data-del-session]").forEach(b=> b.onclick = async ()=>{
+    if(confirm("Supprimer cette séance ?")){ await sb.from("sessions").delete().eq("id", b.dataset.delSession); renderPage(); }
+  });
+}
+
+function openSessionForm(students, session){
+  const isEdit = !!session;
+  const modal = openModal(`
+    <h2>${isEdit ? "Modifier la séance" : "Ajouter une séance"}</h2>
+    <form id="session-form">
+      <div class="field"><label>Élève</label>
+        <select required id="se-student" ${isEdit?'disabled':''}>${students.map(s=>`<option value="${s.id}" ${session?.student_id===s.id?'selected':''}>${s.full_name} (${s.niveau})</option>`).join("")}</select>
+      </div>
+      <div class="field"><label>Date</label><input required type="date" id="se-date" value="${session?.date_seance || new Date().toISOString().slice(0,10)}"></div>
+      <div class="field"><label>Heure début</label><input required type="time" id="se-debut" value="${session?.heure_debut?.slice(0,5) || '14:00'}"></div>
+      <div class="field"><label>Heure fin</label><input required type="time" id="se-fin" value="${session?.heure_fin?.slice(0,5) || '15:00'}"></div>
+      <div class="field"><label>Lieu</label><input id="se-lieu" value="${session?.lieu || 'Cabinet'}"></div>
+      <div class="field"><label>Statut</label>
+        <select id="se-statut">
+          <option value="planifie" ${session?.statut==='planifie'?'selected':''}>Planifiée</option>
+          <option value="effectue" ${session?.statut==='effectue'?'selected':''}>Effectuée</option>
+          <option value="absent" ${session?.statut==='absent'?'selected':''}>Absence</option>
+          <option value="annule" ${session?.statut==='annule'?'selected':''}>Annulée</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">${isEdit?'Enregistrer les modifications':'Ajouter'}</button>
+      </div>
+    </form>
+  `);
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#session-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const payload = {
+      date_seance: modal.querySelector("#se-date").value,
+      heure_debut: modal.querySelector("#se-debut").value,
+      heure_fin: modal.querySelector("#se-fin").value,
+      lieu: modal.querySelector("#se-lieu").value.trim(),
+      statut: modal.querySelector("#se-statut").value,
+    };
+    if(isEdit){
+      await sb.from("sessions").update(payload).eq("id", session.id);
+    } else {
+      payload.student_id = modal.querySelector("#se-student").value;
+      await sb.from("sessions").insert(payload);
+    }
+    modal.remove();
+    renderPage();
+  };
+}
+
+/* ============================================================
+   PAIEMENTS (prof)
+   ============================================================ */
+async function renderPayments(main){
+  const [{data:payments}, {data:students}] = await Promise.all([
+    sb.from("payments").select("*, students(full_name)").order("date_paiement", {ascending:false}),
+    sb.from("students").select("id, full_name, niveau").order("full_name"),
+  ]);
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Paiements</h1><div class="page-sub">${payments.length} enregistrement(s)</div></div>
+      <button class="btn btn-primary" id="add-payment" style="width:auto;">+ Enregistrer un paiement</button>
+    </div>
+    <div class="panel">
+      ${payments.length===0? `<div class="empty-state">Aucun paiement enregistré.</div>` : `
+      <table>
+        <thead><tr><th>Élève</th><th>Montant</th><th>Date</th><th>Période</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          ${payments.map(p=>`
+            <tr>
+              <td>${p.students?.full_name || '—'}</td>
+              <td>${fmtMoney(p.montant)}</td>
+              <td>${fmtDate(p.date_paiement)}</td>
+              <td>${p.periode_couverte || '—'}</td>
+              <td><span class="tag ${p.statut==='paye'?'tag-ok':p.statut==='en_attente'?'tag-warn':'tag-bad'}">${p.statut.replace('_',' ')}</span></td>
+              <td style="text-align:right; white-space:nowrap;">
+                <button class="icon-btn" data-edit-pay="${p.id}" title="Modifier">✎</button>
+                <span style="display:inline-block; width:14px;"></span><button class="icon-btn" data-del-pay="${p.id}" title="Supprimer" style="color:var(--danger);">✕</button>
+              </td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`}
+    </div>
+  `;
+  document.getElementById("add-payment").onclick = () => openPaymentForm(students);
+  document.querySelectorAll("[data-edit-pay]").forEach(b=> b.onclick = ()=> openPaymentForm(students, payments.find(p=>p.id===b.dataset.editPay)));
+  document.querySelectorAll("[data-del-pay]").forEach(b=> b.onclick = async ()=>{
+    if(confirm("Supprimer ce paiement ?")){ await sb.from("payments").delete().eq("id", b.dataset.delPay); renderPage(); }
+  });
+}
+
+function openPaymentForm(students, payment){
+  const isEdit = !!payment;
+  const modal = openModal(`
+    <h2>${isEdit ? "Modifier le paiement" : "Enregistrer un paiement"}</h2>
+    <form id="payment-form">
+      <div class="field"><label>Élève</label>
+        <select required id="p-student" ${isEdit?'disabled':''}>${students.map(s=>`<option value="${s.id}" data-niveau="${s.niveau}" ${payment?.student_id===s.id?'selected':''}>${s.full_name} (${s.niveau})</option>`).join("")}</select>
+      </div>
+      <div class="field"><label>Montant (DT)</label><input required type="number" step="0.01" id="p-montant" value="${payment?.montant??''}"></div>
+      <div class="field"><label>Date</label><input required type="date" id="p-date" value="${payment?.date_paiement || new Date().toISOString().slice(0,10)}"></div>
+      <div class="field"><label>Période couverte</label><input id="p-periode" placeholder="ex: Séances 1-4" value="${payment?.periode_couverte||''}"></div>
+      <div class="field"><label>Statut</label>
+        <select id="p-statut">
+          <option value="paye" ${payment?.statut==='paye'?'selected':''}>Payé</option>
+          <option value="en_attente" ${payment?.statut==='en_attente'?'selected':''}>En attente</option>
+          <option value="en_retard" ${payment?.statut==='en_retard'?'selected':''}>En retard</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">${isEdit?'Enregistrer les modifications':'Enregistrer'}</button>
+      </div>
+    </form>
+  `);
+  const studentSel = modal.querySelector("#p-student");
+  const montantInput = modal.querySelector("#p-montant");
+  function updateMontant(){
+    const opt = studentSel.options[studentSel.selectedIndex];
+    const ni = niveauInfo(opt?.dataset.niveau);
+    if(ni && ni.tarif){ montantInput.value = ni.tarif.toFixed(2); }
+  }
+  if(!isEdit){ studentSel.onchange = updateMontant; updateMontant(); }
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#payment-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const payload = {
+      student_id: studentSel.value,
+      montant: montantInput.value,
+      date_paiement: modal.querySelector("#p-date").value,
+      periode_couverte: modal.querySelector("#p-periode").value.trim(),
+      statut: modal.querySelector("#p-statut").value,
+    };
+    if(isEdit){
+      await sb.from("payments").update(payload).eq("id", payment.id);
+    } else {
+      await sb.from("payments").insert(payload);
+    }
+    modal.remove();
+    renderPage();
+  };
+}
+
+/* ============================================================
+   ABSENCES (prof)
+   ============================================================ */
+async function renderAbsences(main){
+  const [{data:absences}, {data:students}] = await Promise.all([
+    sb.from("absences").select("*, students(full_name)").order("date_absence", {ascending:false}),
+    sb.from("students").select("id, full_name").order("full_name"),
+  ]);
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Absences</h1><div class="page-sub">${absences.length} absence(s)</div></div>
+      <button class="btn btn-primary" id="add-absence" style="width:auto;">+ Ajouter une absence</button>
+    </div>
+    <div class="panel">
+      ${absences.length===0? `<div class="empty-state">Aucune absence enregistrée.</div>` : `
+      <table>
+        <thead><tr><th>Élève</th><th>Date</th><th>Justifiée</th><th>Motif</th></tr></thead>
+        <tbody>
+          ${absences.map(a=>`
+            <tr>
+              <td>${a.students?.full_name||'—'}</td>
+              <td>${fmtDate(a.date_absence)}</td>
+              <td><span class="tag ${a.justifiee?'tag-ok':'tag-bad'}">${a.justifiee?'Oui':'Non'}</span></td>
+              <td>${a.motif||'—'}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`}
+    </div>
+  `;
+  document.getElementById("add-absence").onclick = () => openAbsenceForm(students);
+}
+
+function openAbsenceForm(students){
+  const modal = openModal(`
+    <h2>Ajouter une absence</h2>
+    <form id="absence-form">
+      <div class="field"><label>Élève</label>
+        <select required id="a-student">${students.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join("")}</select>
+      </div>
+      <div class="field"><label>Date</label><input required type="date" id="a-date" value="${new Date().toISOString().slice(0,10)}"></div>
+      <div class="field"><label>Justifiée ?</label>
+        <select id="a-justifiee"><option value="false">Non</option><option value="true">Oui</option></select>
+      </div>
+      <div class="field"><label>Motif</label><input id="a-motif"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">Ajouter</button>
+      </div>
+    </form>
+  `);
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#absence-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    await sb.from("absences").insert({
+      student_id: modal.querySelector("#a-student").value,
+      date_absence: modal.querySelector("#a-date").value,
+      justifiee: modal.querySelector("#a-justifiee").value === "true",
+      motif: modal.querySelector("#a-motif").value.trim(),
+    });
+    modal.remove();
+    renderPage();
+  };
+}
+
+/* ============================================================
+   NOTES (prof)
+   ============================================================ */
+async function renderGrades(main){
+  const [{data:grades}, {data:students}] = await Promise.all([
+    sb.from("grades").select("*, students(full_name)").order("date_evaluation", {ascending:false}),
+    sb.from("students").select("id, full_name").order("full_name"),
+  ]);
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Notes</h1><div class="page-sub">${grades.length} évaluation(s)</div></div>
+      <button class="btn btn-primary" id="add-grade" style="width:auto;">+ Ajouter une note</button>
+    </div>
+    <div class="panel">
+      ${grades.length===0? `<div class="empty-state">Aucune note enregistrée.</div>` : `
+      <table>
+        <thead><tr><th>Élève</th><th>Évaluation</th><th>Note</th><th>Date</th></tr></thead>
+        <tbody>
+          ${grades.map(g=>`
+            <tr>
+              <td>${g.students?.full_name||'—'}</td>
+              <td>${g.titre}</td>
+              <td>${g.note}/${g.bareme}</td>
+              <td>${fmtDate(g.date_evaluation)}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`}
+    </div>
+  `;
+  document.getElementById("add-grade").onclick = () => openGradeForm(students);
+}
+
+function openGradeForm(students){
+  const modal = openModal(`
+    <h2>Ajouter une note</h2>
+    <form id="grade-form">
+      <div class="field"><label>Élève</label>
+        <select required id="g-student">${students.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join("")}</select>
+      </div>
+      <div class="field"><label>Titre de l'évaluation</label><input required id="g-titre" placeholder="ex: Devoir de contrôle N°1"></div>
+      <div class="field"><label>Note</label><input required type="number" step="0.25" id="g-note"></div>
+      <div class="field"><label>Barème</label><input required type="number" step="0.5" id="g-bareme" value="20"></div>
+      <div class="field"><label>Date</label><input required type="date" id="g-date" value="${new Date().toISOString().slice(0,10)}"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">Ajouter</button>
+      </div>
+    </form>
+  `);
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#grade-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    await sb.from("grades").insert({
+      student_id: modal.querySelector("#g-student").value,
+      titre: modal.querySelector("#g-titre").value.trim(),
+      note: modal.querySelector("#g-note").value,
+      bareme: modal.querySelector("#g-bareme").value,
+      date_evaluation: modal.querySelector("#g-date").value,
+    });
+    modal.remove();
+    renderPage();
+  };
+}
+
+/* ============================================================
+   RESSOURCES (PDF / VIDÉO) — classées par section et niveau
+   ============================================================ */
+async function renderResources(main, isProf){
+  const { data: resources } = await sb.from("course_resources").select("*").order("niveau").order("ordre");
+  let myStudent = null;
+  if(!isProf){ myStudent = await myStudentRow(); }
+
+  const visible = (resources||[]).filter(r=>{
+    if(!isProf && !r.visible) return false;
+    if(!isProf && myStudent){
+      const niveauOk = !r.niveau || r.niveau === myStudent.niveau;
+      const filiereOk = !r.filiere || r.filiere === myStudent.filiere;
+      return niveauOk && filiereOk;
+    }
+    return true;
+  });
+
+  const groups = {};
+  visible.forEach(r=>{
+    const key = r.niveau || "Tous niveaux";
+    groups[key] = groups[key] || [];
+    groups[key].push(r);
+  });
+  const groupKeys = Object.keys(groups).sort();
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div><h1>Ressources</h1><div class="page-sub">Cours en PDF et vidéo, classés par section et niveau</div></div>
+      ${isProf ? `<button class="btn btn-primary" id="add-resource" style="width:auto;">+ Ajouter une ressource</button>` : ``}
+    </div>
+    ${groupKeys.length===0 ? `<div class="panel"><div class="empty-state">Aucune ressource disponible.</div></div>` :
+      groupKeys.map(key => `
+      <div class="panel">
+        <h3>${key}</h3>
+        <table>
+          <thead><tr><th>Titre</th><th>Type</th><th>Matière</th>${isProf?'<th>Visible</th><th></th>':'<th></th>'}</tr></thead>
+          <tbody>
+            ${groups[key].map(r=>`
+              <tr>
+                <td>${r.titre}${r.description?`<div style="color:var(--chalk-dim); font-size:0.78rem;">${r.description}</div>`:''}</td>
+                <td><span class="tag ${r.type==='pdf'?'tag-warn':'tag-ok'}">${r.type.toUpperCase()}</span></td>
+                <td>${r.matiere}</td>
+                ${isProf?`<td><span class="tag ${r.visible?'tag-ok':'tag-bad'}">${r.visible?'Oui':'Non'}</span></td>
+                <td style="text-align:right;"><button class="icon-btn" data-open="${r.id}">Ouvrir</button> <span style="display:inline-block; width:14px;"></span><button class="icon-btn" data-del-res="${r.id}" style="color:var(--danger);">✕</button></td>`
+                :`<td style="text-align:right;"><button class="icon-btn" data-open="${r.id}">Télécharger →</button></td>`}
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`).join("")
+    }
+  `;
+  if(isProf){
+    document.getElementById("add-resource").onclick = () => openResourceForm();
+    document.querySelectorAll("[data-del-res]").forEach(b=> b.onclick = async ()=>{
+      if(confirm("Supprimer cette ressource ?")){ await sb.from("course_resources").delete().eq("id", b.dataset.delRes); renderPage(); }
+    });
+  }
+  document.querySelectorAll("[data-open]").forEach(b=> b.onclick = async ()=>{
+    const r = visible.find(x=>x.id===b.dataset.open) || (resources||[]).find(x=>x.id===b.dataset.open);
+    if(r.video_url){ window.open(r.video_url, "_blank"); }
+    else if(r.fichier_path){
+      const { data } = await sb.storage.from("course-files").createSignedUrl(r.fichier_path, 3600);
+      if(data?.signedUrl) window.open(data.signedUrl, "_blank");
+    }
+  });
+}
+
+function openResourceForm(){
+  const modal = openModal(`
+    <h2>Ajouter une ressource</h2>
+    <form id="resource-form">
+      <div class="field"><label>Titre</label><input required id="r-titre"></div>
+      <div class="field"><label>Description</label><input id="r-desc"></div>
+      <div class="field"><label>Type</label>
+        <select id="r-type">
+          <option value="pdf">PDF</option>
+          <option value="video">Vidéo</option>
+        </select>
+      </div>
+      <div class="field" id="pdf-field"><label>Fichier PDF</label><input type="file" id="r-file" accept="application/pdf"></div>
+      <div class="field" id="video-field" style="display:none;"><label>Lien vidéo (YouTube, Vimeo…)</label><input id="r-video-url" placeholder="https://..."></div>
+      <div class="field"><label>Section / Niveau (laisser "Tous" si pour tout le monde)</label>
+        <select id="r-niveau">
+          <option value="">Tous niveaux</option>
+          ${NIVEAUX.map(n=>`<option value="${n.label}">${n.label}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field"><label>Matière</label><input id="r-matiere" value="Mathématiques"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">Publier</button>
+      </div>
+    </form>
+  `);
+  const typeSel = modal.querySelector("#r-type");
+  typeSel.onchange = ()=>{
+    modal.querySelector("#pdf-field").style.display = typeSel.value==="pdf"?"block":"none";
+    modal.querySelector("#video-field").style.display = typeSel.value==="video"?"block":"none";
+  };
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#resource-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const type = typeSel.value;
+    let fichier_path = null, video_url = null;
+    if(type==="pdf"){
+      const file = modal.querySelector("#r-file").files[0];
+      if(file){
+        const safeName = file.name
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // enlève les accents
+          .replace(/[^a-zA-Z0-9.\-_]/g, "_"); // remplace tout caractère non autorisé par _
+        const path = `${Date.now()}_${safeName}`;
+        const { error: upErr } = await sb.storage.from("course-files").upload(path, file);
+        if(upErr){ alert("Erreur d'upload : " + upErr.message); return; }
+        fichier_path = path;
+      }
+    } else {
+      video_url = modal.querySelector("#r-video-url").value.trim();
+    }
+    const niveauVal = modal.querySelector("#r-niveau").value;
+    const ni = niveauInfo(niveauVal);
+    await sb.from("course_resources").insert({
+      titre: modal.querySelector("#r-titre").value.trim(),
+      description: modal.querySelector("#r-desc").value.trim(),
+      type, fichier_path, video_url,
+      niveau: niveauVal || null,
+      filiere: ni ? ni.filiere : null,
+      matiere: modal.querySelector("#r-matiere").value.trim(),
+    });
+    modal.remove();
+    renderPage();
+  };
+}
+
+/* ============================================================
+   PLANNING IA
+   ============================================================ */
+async function renderPlanning(main){
+  const { data: suggestions } = await sb.from("schedule_suggestions").select("*, students(full_name)").order("date_proposee");
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Planning IA</h1><div class="page-sub">Suggestions de créneaux à valider</div></div></div>
+    <div class="panel">
+      ${(!suggestions || suggestions.length===0) ? `
+        <div class="empty-state">
+          Aucune suggestion pour l'instant.<br>
+          <span style="font-size:0.82rem;">Ce module proposera des créneaux à partir des disponibilités des élèves.</span>
+        </div>` : `
+      <table>
+        <thead><tr><th>Élève</th><th>Date</th><th>Créneau</th><th>Raison</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          ${suggestions.map(s=>`
+            <tr>
+              <td>${s.students?.full_name||'—'}</td>
+              <td>${fmtDate(s.date_proposee)}</td>
+              <td>${fmtTime(s.heure_debut)} – ${fmtTime(s.heure_fin)}</td>
+              <td>${s.raison||'—'}</td>
+              <td><span class="tag ${s.statut==='validee'?'tag-ok':s.statut==='rejetee'?'tag-bad':'tag-warn'}">${s.statut}</span></td>
+              <td style="text-align:right;">
+                ${s.statut==='proposee'?`<button class="icon-btn" data-valid="${s.id}">✓ Valider</button> <button class="icon-btn" data-reject="${s.id}">✕ Rejeter</button>`:''}
+              </td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`}
+    </div>
+  `;
+  document.querySelectorAll("[data-valid]").forEach(b=> b.onclick = async ()=>{
+    await sb.from("schedule_suggestions").update({statut:"validee"}).eq("id", b.dataset.valid);
+    renderPage();
+  });
+  document.querySelectorAll("[data-reject]").forEach(b=> b.onclick = async ()=>{
+    await sb.from("schedule_suggestions").update({statut:"rejetee"}).eq("id", b.dataset.reject);
+    renderPage();
+  });
+}
+
+/* ============================================================
+   VUES ÉLÈVE
+   ============================================================ */
+async function myStudentRow(){
+  const { data } = await sb.from("students").select("*").eq("profile_id", state.session.user.id).maybeSingle();
+  return data;
+}
+
+async function renderMySessions(main){
+  const me = await myStudentRow();
+  if(!me){ main.innerHTML = `<div class="empty-state">Ton profil n'est pas encore lié à une fiche élève. Contacte ton professeur.</div>`; return; }
+  const count = me.seances_non_payees || 0;
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Mes séances</h1></div></div>
+    <div class="cards-row">
+      <div class="stat-card" data-glyph="∑"><div class="stat-num">${count}</div><div class="stat-label">Séance(s) depuis le dernier paiement</div></div>
+    </div>
+    <div class="panel">
+      <p style="color:var(--chalk-dim); font-size:0.9rem; line-height:1.6;">
+        Le paiement est dû tous les 4 séances. Ton professeur met ce compteur à jour au fur et à mesure de tes séances.
+      </p>
+    </div>`;
+}
+
+async function renderMyPayments(main){
+  const me = await myStudentRow();
+  if(!me){ main.innerHTML = `<div class="empty-state">Ton profil n'est pas encore lié à une fiche élève. Contacte ton professeur.</div>`; return; }
+  const { data: payments } = await sb.from("payments").select("*").eq("student_id", me.id).order("date_paiement", {ascending:false});
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Mes paiements</h1></div></div>
+    <div class="panel">
+      ${(!payments||payments.length===0)?`<div class="empty-state">Aucun paiement enregistré.</div>`:`
+      <table><thead><tr><th>Montant</th><th>Date</th><th>Période</th><th>Statut</th></tr></thead>
+      <tbody>${payments.map(p=>`<tr><td>${fmtMoney(p.montant)}</td><td>${fmtDate(p.date_paiement)}</td><td>${p.periode_couverte||'—'}</td><td><span class="tag ${p.statut==='paye'?'tag-ok':'tag-warn'}">${p.statut}</span></td></tr>`).join("")}</tbody></table>`}
+    </div>`;
+}
+
+/* ============================================================ */
+init();
+</script>
+</body>
+</html>
