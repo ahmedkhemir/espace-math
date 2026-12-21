@@ -796,9 +796,10 @@ async function notifyIncoming(m){
     try{ const n = new Notification("💬 " + from, { body: preview, icon:"icon-192.png", tag:"chat-"+m.student_id }); n.onclick = ()=>{ window.focus(); n.close(); }; }catch(_){}
   }
 }
-function notifCardHTML(){
+function notifCardHTML(withTest){
   if("Notification" in window && Notification.permission === "granted"){
-    return `<div class="install-card notif-card"><div style="font-size:1.6rem;">🔔</div><div style="flex:1;"><strong>Notifications activées</strong><div style="font-size:.85rem;color:var(--chalk-dim);">Teste-les : appuie sur le bouton, puis <b>verrouille ton téléphone</b>. La notification arrive dans 10 secondes.</div><div id="notif-test-msg" style="font-size:.82rem;margin-top:4px;"></div></div><button class="btn btn-ghost" id="notif-test" style="width:auto;">Tester dans 10 s</button></div>`;
+    if(!withTest) return "";
+    return `<div class="install-card notif-card"><div style="font-size:1.6rem;">🔔</div><div style="flex:1;"><strong>Notifications activées</strong><div style="font-size:.85rem;color:var(--chalk-dim);">Pour vérifier : appuie sur le bouton puis <b>verrouille ton téléphone</b>.</div><div id="notif-test-msg" style="font-size:.82rem;margin-top:4px;"></div></div><button class="btn btn-ghost" id="notif-test" style="width:auto;">Tester dans 10 s</button></div>`;
   }
   if(!("Notification" in window) || Notification.permission !== "default") return "";
   return `<div class="install-card notif-card"><div style="font-size:1.6rem;">🔔</div><div style="flex:1;"><strong>Active les notifications</strong><div style="font-size:.85rem;color:var(--chalk-dim);">Sois prévenu dès qu'un message arrive, même quand l'application est fermée ou le téléphone verrouillé.</div></div><button class="btn btn-primary" id="notif-on" style="width:auto;">Activer</button></div>`;
@@ -1163,12 +1164,14 @@ async function renderMyProfile(main){
           ${state.profile.avatar_url ? `<button class="btn btn-ghost" id="pf-remove">Supprimer la photo</button>` : ""}
         </div>
         <div id="pf-msg"></div>
+        ${notifCardHTML(true)}
         <div class="profile-info">
           ${ni && ni.tarif ? `<div><span>Tarif</span><strong>${fmtMoney(ni.tarif)} / 4 séances</strong></div>` : ""}
           ${me ? `<div><span>Séances depuis le dernier paiement</span><strong>${me.seances_non_payees||0}</strong></div>` : ""}
         </div>
       </div>
     </div>`;
+  bindNotifCard(main);
   const file = main.querySelector("#pf-file");
   const msg = main.querySelector("#pf-msg");
   const pick = ()=> file.click();
@@ -1294,6 +1297,7 @@ async function renderAnnouncements(main){
   const live = (list||[]).filter(a=> a.actif && (!a.expire_le || a.expire_le >= today));
   main.innerHTML = `
     <div class="page-head"><div><h1>Annonces</h1><div class="page-sub">Le fil défilant que voient tes élèves (horaires, dates des séances, infos)</div></div></div>
+    ${notifCardHTML(true)}
     <div class="panel">
       <h2 style="margin-bottom:10px;">Aperçu en direct</h2>
       ${live.length ? tickerHTML(live) : `<div class="empty-state">Aucune annonce active pour l'instant.</div>`}
@@ -1324,6 +1328,7 @@ async function renderAnnouncements(main){
             <button class="icon-btn" data-delann="${a.id}" title="Supprimer" style="color:var(--danger);">✕</button>
           </div></div>`; }).join("")}</div>` : `<div class="empty-state">Aucune annonce.</div>`}
     </div>`;
+  bindNotifCard(main);
   main.querySelector("#ann-form").onsubmit = async (e)=>{
     e.preventDefault();
     const texte = main.querySelector("#ann-text").value.trim();
