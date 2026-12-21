@@ -1,7 +1,7 @@
 /* Service worker — Espace Maths
    Met en cache la "coquille" de l'app pour un démarrage rapide.
    Les données (Supabase) ne sont JAMAIS mises en cache : elles viennent toujours du serveur. */
-const CACHE = "espace-maths-v13";
+const CACHE = "espace-maths-v15";
 const SHELL = [
   "./",
   "index.html",
@@ -54,4 +54,39 @@ self.addEventListener("fetch", (e) => {
       }).catch(() => hit)
     )
   );
+});
+
+/* ---------- Notifications push (messages) ---------- */
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Espace Maths", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    // si l'app est ouverte et visible, elle affiche déjà sa propre bannière
+    if (wins.some((w) => w.visibilityState === "visible")) return;
+    await self.registration.showNotification(d.title || "Espace Maths", {
+      body: d.body || "Nouveau message",
+      icon: "icon-192.png",
+      badge: "favicon.png",
+      tag: d.tag || "chat",
+      renotify: true,
+      vibrate: [120, 60, 120],
+      data: { student_id: d.student_id || null, to: d.to || null },
+    });
+  })());
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const data = e.notification.data || {};
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (wins.length) {
+      const w = wins[0];
+      await w.focus();
+      w.postMessage({ type: "open-chat", student_id: data.student_id });
+      return;
+    }
+    await self.clients.openWindow("./" + (data.student_id ? "?chat=" + encodeURIComponent(data.student_id) : ""));
+  })());
 });

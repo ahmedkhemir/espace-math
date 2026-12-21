@@ -303,6 +303,28 @@
     body::after{ width:300px; height:210px; opacity:.45; }
   }
 
+
+  /* --- messagerie lisible + notifications --- */
+  .msg-row{ display:flex; align-items:flex-end; gap:8px; } .msg-row.mine{ justify-content:flex-end; }
+  .bub{ max-width:78%; padding:9px 13px 7px; border-radius:18px; line-height:1.4; box-shadow:0 2px 6px rgba(0,0,0,.08); }
+  .bub.mine{ background:linear-gradient(135deg,#0E5A4A,#0E8F73); color:#fff; border-bottom-right-radius:5px; }
+  .bub.theirs{ background:#fff; color:#1B2B27; border:1px solid #D9D2BE; border-bottom-left-radius:5px; }
+  .bub.theirs.from-prof{ background:#FFF3D0; border-color:#E8C770; }
+  .bub.sending{ opacity:.65; }
+  .bub-who{ font-size:.74rem; font-weight:800; margin-bottom:2px; letter-spacing:.01em; }
+  .bub.mine .bub-who{ color:#CFF3E7; } .bub.theirs .bub-who{ color:#0E5A4A; }
+  .bub-text{ font-size:1.02rem; font-weight:500; white-space:pre-wrap; word-break:break-word; }
+  .bub-time{ font-size:.7rem; margin-top:3px; text-align:right; opacity:.8; }
+  .bub.mine .bub-time{ color:#E3FBF3; } .bub.theirs .bub-time{ color:#6B766F; }
+  #toast-box{ position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:9999; display:flex; flex-direction:column; gap:8px; width:min(94vw,420px); padding-top:env(safe-area-inset-top); }
+  .toast{ display:flex; align-items:center; gap:12px; background:#0B3D33; color:#fff; border-left:6px solid var(--gold); border-radius:14px; padding:12px 14px; box-shadow:0 12px 30px rgba(0,0,0,.35); cursor:pointer; animation:toast-in .35s ease both; }
+  .toast.out{ opacity:0; transform:translateY(-10px); transition:.35s; }
+  .toast-ico{ font-size:1.6rem; } .toast-body{ display:flex; flex-direction:column; min-width:0; flex:1; }
+  .toast-body strong{ font-size:.95rem; } .toast-body span{ font-size:.86rem; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .toast-x{ background:none; border:none; color:#fff; opacity:.7; font-size:1rem; padding:4px; }
+  @keyframes toast-in{ from{ opacity:0; transform:translateY(-16px); } to{ opacity:1; transform:none; } }
+  #chat-input{ min-width:0; } #chat-form .btn{ flex-shrink:0; }
+  .notif-card{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
   /* --- avatars, fiche élève, profil, fil d'infos --- */
   .main-wrap{ flex:1; min-width:0; display:flex; flex-direction:column; }
   .avatar{ display:inline-flex; align-items:center; justify-content:center; border-radius:50%; overflow:hidden; color:#fff; font-weight:800; font-family:var(--sans, inherit); flex-shrink:0; box-shadow:0 0 0 2px #fff, 0 3px 8px rgba(0,0,0,.18); vertical-align:middle; }
@@ -610,7 +632,18 @@ function translateAuthError(m){
   return m;
 }
 
-async function logout(){ state.route = "dashboard"; stopBadgeWatch(); await sb.auth.signOut(); }
+async function logout(){
+  state.route = "dashboard"; stopBadgeWatch();
+  // détache cet appareil du compte qui se déconnecte (plus de notifications pour lui ici)
+  try{
+    if(pushSupported()){
+      const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+      if(sub){ await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); }
+    }
+  }catch(_){}
+  state.pushOn = false; state._pushSynced = false; state._deepLinked = false;
+  await sb.auth.signOut();
+}
 
 /* ============================================================
    SHELL / NAVIGATION
@@ -663,6 +696,10 @@ async function renderShell(){
   renderPage();
   updateNavBadges(isProf);
   if(!_badgeTimer) startBadgeWatch();
+  if(!state._pushSynced){ state._pushSynced = true; syncPushIfGranted(); }
+  if(!state._deepLinked){ state._deepLinked = true;
+    const cid = new URLSearchParams(location.search).get("chat");
+    if(cid){ history.replaceState(null, "", location.pathname); handleOpenChat(cid); } }
 }
 
 async function updateNavBadges(isProf){
@@ -671,18 +708,120 @@ async function updateNavBadges(isProf){
   if(!badge || !unread) return;
   if(unread.length>0){ badge.textContent = unread.length; badge.style.display = "inline-block"; }
   else { badge.style.display = "none"; }
+  document.title = (unread.length>0 ? `(${unread.length}) ` : "") + "Espace Maths";
+  try{ if(navigator.setAppBadge){ unread.length>0 ? navigator.setAppBadge(unread.length) : navigator.clearAppBadge(); } }catch(_){}
 }
 let _badgeTimer = null, _badgeChan = null, _badgeDebounce = null;
 function refreshBadges(){
   clearTimeout(_badgeDebounce);
   _badgeDebounce = setTimeout(()=>{ if(state.profile) updateNavBadges(state.profile.role === "prof"); }, 300);
 }
+
+/* ============================================================
+   NOTIFICATIONS PUSH (téléphone verrouillé / application fermée)
+   ============================================================ */
+const VAPID_PUBLIC = "BOTzBypnBHIvAMpzPvq689HM6obXUaP45jIXmOdHgMp69KAfD3BvfG-07ERr5hJtdTL5-PySXlQ1gEdwa-OavRI";
+function b64ToUint8(b64){
+  const pad = "=".repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+function pushSupported(){ return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+async function savePushSubscription(){
+  if(!pushSupported() || !state.session) return false;
+  try{
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64ToUint8(VAPID_PUBLIC) });
+    const j = sub.toJSON();
+    const { error } = await sb.rpc("register_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if(error) return false;
+    state.pushOn = true; return true;
+  }catch(_){ return false; }
+}
+// à chaque ouverture : si l'autorisation est déjà donnée, on (re)enregistre l'appareil en silence
+function syncPushIfGranted(){
+  if(pushSupported() && Notification.permission === "granted") savePushSubscription();
+}
+function handleOpenChat(studentId){
+  if(!state.profile) return;
+  if(state.profile.role === "prof"){
+    if(studentId) sb.from("students").select("*").eq("id", studentId).maybeSingle().then(({data})=>{ if(data) openChatModal(data, true); });
+  } else { state.route = "messages"; render(); }
+}
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message", (e)=>{ if(e.data && e.data.type === "open-chat") handleOpenChat(e.data.student_id); });
+}
+
+/* ---- notifications de nouveaux messages ---- */
+let _audioCtx = null;
+function unlockAudio(){ try{ if(!_audioCtx){ const C = window.AudioContext||window.webkitAudioContext; if(C) _audioCtx = new C(); } if(_audioCtx && _audioCtx.state==="suspended") _audioCtx.resume(); }catch(_){} }
+document.addEventListener("pointerdown", unlockAudio, { once:false, passive:true });
+function beep(){
+  try{ if(!_audioCtx) return; const t = _audioCtx.currentTime;
+    [[880,0],[1175,0.13]].forEach(([f,d])=>{ const o=_audioCtx.createOscillator(), g=_audioCtx.createGain(); o.type="sine"; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t+d); g.gain.exponentialRampToValueAtTime(0.25,t+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.25);
+      o.connect(g); g.connect(_audioCtx.destination); o.start(t+d); o.stop(t+d+0.3); });
+  }catch(_){}
+}
+function showToast(title, text, onClick){
+  let box = document.getElementById("toast-box");
+  if(!box){ box = document.createElement("div"); box.id = "toast-box"; document.body.appendChild(box); }
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = `<div class="toast-ico">💬</div><div class="toast-body"><strong>${esc(title)}</strong><span>${esc(text)}</span></div><button class="toast-x" aria-label="Fermer">✕</button>`;
+  t.onclick = (e)=>{ if(!e.target.classList.contains("toast-x") && onClick) onClick(); t.remove(); };
+  box.appendChild(t);
+  setTimeout(()=>{ t.classList.add("out"); setTimeout(()=>t.remove(), 400); }, 9000);
+  while(box.children.length > 3) box.firstChild.remove();
+}
+const _nameCache = {};
+async function studentNameById(id){
+  if(_nameCache[id]) return _nameCache[id];
+  const { data } = await sb.from("students").select("full_name").eq("id", id).maybeSingle();
+  return (_nameCache[id] = (data && data.full_name) ? data.full_name : "un élève");
+}
+async function notifyIncoming(m){
+  if(!state.profile) return;
+  const isProf = state.profile.role === "prof";
+  if(m.sender === (isProf ? "prof" : "eleve")) return;          // mon propre message
+  if(state.openChat && state.openChat === m.student_id && !document.hidden) return; // déjà en train de lire
+  const from = isProf ? await studentNameById(m.student_id) : "Prof Ahmed";
+  const preview = String(m.content||"").slice(0, 90);
+  beep(); try{ navigator.vibrate && navigator.vibrate([120,60,120]); }catch(_){}
+  showToast("Nouveau message de " + from, preview, async ()=>{
+    if(isProf){ const { data: st } = await sb.from("students").select("*").eq("id", m.student_id).maybeSingle(); if(st) openChatModal(st, true); }
+    else { state.route = "messages"; render(); }
+  });
+  if(document.hidden && !state.pushOn && "Notification" in window && Notification.permission === "granted"){
+    try{ const n = new Notification("💬 " + from, { body: preview, icon:"icon-192.png", tag:"chat-"+m.student_id }); n.onclick = ()=>{ window.focus(); n.close(); }; }catch(_){}
+  }
+}
+function notifCardHTML(){
+  if(!("Notification" in window) || Notification.permission !== "default") return "";
+  return `<div class="install-card notif-card"><div style="font-size:1.6rem;">🔔</div><div style="flex:1;"><strong>Active les notifications</strong><div style="font-size:.85rem;color:var(--chalk-dim);">Sois prévenu dès qu'un message arrive, même quand l'application est fermée ou le téléphone verrouillé.</div></div><button class="btn btn-primary" id="notif-on" style="width:auto;">Activer</button></div>`;
+}
+function bindNotifCard(root){
+  const b = root.querySelector("#notif-on"); if(!b) return;
+  b.onclick = async ()=>{
+    unlockAudio(); b.disabled = true; b.textContent = "…";
+    try{
+      const r = await Notification.requestPermission();
+      if(r==="granted"){
+        const ok = await savePushSubscription();
+        beep();
+        showToast(ok ? "Notifications activées ✅" : "Notifications activées (mode simple)", ok ? "Tu seras prévenu même quand l'application est fermée." : "Tu seras prévenu quand l'application est ouverte.");
+      }
+    }catch(_){}
+    const c = b.closest(".notif-card"); if(c) c.remove();
+  };
+}
 function startBadgeWatch(){
   stopBadgeWatch();
   _badgeTimer = setInterval(()=>{ if(!document.hidden) refreshBadges(); }, 15000);
   try{
     _badgeChan = sb.channel("badges-" + Math.random().toString(36).slice(2,7))
-      .on("postgres_changes", { event:"*", schema:"public", table:"chat_messages" }, ()=> refreshBadges())
+      .on("postgres_changes", { event:"INSERT", schema:"public", table:"chat_messages" }, (payload)=>{ refreshBadges(); notifyIncoming(payload.new); })
+      .on("postgres_changes", { event:"UPDATE", schema:"public", table:"chat_messages" }, ()=> refreshBadges())
       .subscribe();
   }catch(_){}
 }
@@ -753,6 +892,7 @@ async function renderProfDashboard(main){
   main.innerHTML = `
     <div class="page-head"><div><h1>Tableau de bord</h1><div class="page-sub">Vue d'ensemble de ton activité</div></div></div>
     ${installSlotHTML()}
+    ${notifCardHTML()}
     <div class="cards-row">
       <div class="stat-card" data-glyph="π"><div class="stat-num">${nbEleves ?? 0}</div><div class="stat-label">Élèves actifs</div></div>
       <div class="stat-card" data-glyph="∑"><div class="stat-num">${fmtMoney(totalMois)}</div><div class="stat-label">Encaissé (30j)</div></div>
@@ -778,13 +918,14 @@ async function renderProfDashboard(main){
     </div>
   `;
   main.querySelectorAll("[data-go]").forEach(b=> b.onclick = ()=>{ state.route = b.dataset.go; render(); });
-  main.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot);
+  main.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot); bindNotifCard(main);
 }
 
 async function renderEleveDashboard(main){
   main.innerHTML = `
     <div class="page-head"><div><h1>Mon espace</h1><div class="page-sub">Bienvenue, ${state.profile.full_name}</div></div></div>
     ${installSlotHTML()}
+    ${notifCardHTML()}
     <div class="hero">
       <span class="glyph">π</span>
       <div class="hero-row">
@@ -805,7 +946,7 @@ async function renderEleveDashboard(main){
     </div>
   `;
   main.querySelectorAll("[data-go]").forEach(b=> b.onclick = ()=>{ state.route = b.dataset.go; render(); });
-  main.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot);
+  main.querySelectorAll("[data-install-slot]").forEach(fillInstallSlot); bindNotifCard(main);
 }
 
 /* ============================================================
@@ -1287,12 +1428,22 @@ function mountChat(box, form, input, student, isProfSide){
   let msgs = [];            // messages confirmés
   let pending = [];         // messages en cours d'envoi / échoués
   let lastTs = null, stopped = false, chan = null, timer = null;
+  state.openChat = student.id;
 
   const hhmm = (d)=> new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-  function bubble(m, state){
+  const profName = "Prof Ahmed";
+  let studentAv = null;
+  if(isProfSide && student.profile_id){
+    sb.from("profiles").select("avatar_url").eq("id", student.profile_id).maybeSingle().then(r=>{ if(r && r.data){ studentAv = r.data.avatar_url; paint(); } });
+  }
+  function bubble(m, st){
     const mine = m.sender === myRole;
-    const status = state==="sending" ? " ⏳" : state==="failed" ? ` <a href="#" data-retry="${m.tmp}" style="color:var(--danger);font-weight:700;">❌ Échec — Réessayer</a>` : (mine && m.read ? " ✓✓" : mine ? " ✓" : "");
-    return `<div style="align-self:${mine?'flex-end':'flex-start'}; max-width:80%; background:${mine?'var(--accent-dim)':'var(--surface-2)'}; color:var(--chalk); padding:8px 12px; border-radius:10px; font-size:0.88rem; word-break:break-word; white-space:pre-wrap; ${state==='sending'?'opacity:.6;':''}">${esc(m.content)}<div style="font-size:0.68rem; color:var(--chalk-dim); margin-top:3px; white-space:normal;">${hhmm(m.created_at)}${status}</div></div>`;
+    const fromProf = m.sender === "prof";
+    const who = mine ? "Moi" : (fromProf ? "👨‍🏫 " + profName : "🎓 " + student.full_name);
+    const av = fromProf ? avatarHTML(null, "Ahmed Khemir", 30)
+             : avatarHTML(isProfSide ? studentAv : state.profile.avatar_url, student.full_name, 30);
+    const status = st==="sending" ? " ⏳" : st==="failed" ? ` <a href="#" data-retry="${m.tmp}" style="color:#FFD2C9;font-weight:700;">❌ Échec — Réessayer</a>` : (mine && m.read ? " ✓✓" : mine ? " ✓" : "");
+    return `<div class="msg-row ${mine?'mine':'theirs'}">${mine?'':av}<div class="bub ${mine?'mine':'theirs'} ${fromProf?'from-prof':'from-eleve'}${st==='sending'?' sending':''}"><div class="bub-who">${esc(who)}</div><div class="bub-text">${esc(m.content)}</div><div class="bub-time">${hhmm(m.created_at)}${status}</div></div></div>`;
   }
   function paint(){
     if(stopped) return;
@@ -1337,6 +1488,7 @@ function mountChat(box, form, input, student, isProfSide){
   }
   function stop(){
     stopped = true; clearInterval(timer);
+    if(state.openChat === student.id) state.openChat = null;
     if(chan){ try{ sb.removeChannel(chan); }catch(_){} chan = null; }
   }
   async function send(text, retryItem){
