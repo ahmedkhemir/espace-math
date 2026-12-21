@@ -610,7 +610,7 @@ function translateAuthError(m){
   return m;
 }
 
-async function logout(){ state.route = "dashboard"; await sb.auth.signOut(); }
+async function logout(){ state.route = "dashboard"; stopBadgeWatch(); await sb.auth.signOut(); }
 
 /* ============================================================
    SHELL / NAVIGATION
@@ -662,18 +662,33 @@ async function renderShell(){
   });
   renderPage();
   updateNavBadges(isProf);
+  if(!_badgeTimer) startBadgeWatch();
 }
 
 async function updateNavBadges(isProf){
   const { data: unread } = await sb.from("chat_messages").select("student_id, sender").eq("sender", isProf ? "eleve" : "prof").eq("read", false);
-  if(!unread) return;
-  if(isProf){
-    const badge = document.querySelector('[data-badge="students"]');
-    if(badge && unread.length>0){ badge.textContent = unread.length; badge.style.display = "inline-block"; }
-  } else {
-    const badge = document.querySelector('[data-badge="messages"]');
-    if(badge && unread.length>0){ badge.textContent = unread.length; badge.style.display = "inline-block"; }
-  }
+  const badge = document.querySelector(isProf ? '[data-badge="students"]' : '[data-badge="messages"]');
+  if(!badge || !unread) return;
+  if(unread.length>0){ badge.textContent = unread.length; badge.style.display = "inline-block"; }
+  else { badge.style.display = "none"; }
+}
+let _badgeTimer = null, _badgeChan = null, _badgeDebounce = null;
+function refreshBadges(){
+  clearTimeout(_badgeDebounce);
+  _badgeDebounce = setTimeout(()=>{ if(state.profile) updateNavBadges(state.profile.role === "prof"); }, 300);
+}
+function startBadgeWatch(){
+  stopBadgeWatch();
+  _badgeTimer = setInterval(()=>{ if(!document.hidden) refreshBadges(); }, 15000);
+  try{
+    _badgeChan = sb.channel("badges-" + Math.random().toString(36).slice(2,7))
+      .on("postgres_changes", { event:"*", schema:"public", table:"chat_messages" }, ()=> refreshBadges())
+      .subscribe();
+  }catch(_){}
+}
+function stopBadgeWatch(){
+  clearInterval(_badgeTimer); _badgeTimer = null;
+  if(_badgeChan){ try{ sb.removeChannel(_badgeChan); }catch(_){} _badgeChan = null; }
 }
 
 function render(){
@@ -1265,50 +1280,126 @@ async function openQuickPaymentForm(student){
 /* ============================================================
    MESSAGERIE PROF <-> ÉLÈVE
    ============================================================ */
+/* ---- moteur de chat commun : instantané (Realtime) + filet de sécurité (rafraîchissement auto) ---- */
+function mountChat(box, form, input, student, isProfSide){
+  const myRole = isProfSide ? "prof" : "eleve";
+  const otherRole = isProfSide ? "eleve" : "prof";
+  let msgs = [];            // messages confirmés
+  let pending = [];         // messages en cours d'envoi / échoués
+  let lastTs = null, stopped = false, chan = null, timer = null;
+
+  const hhmm = (d)=> new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  function bubble(m, state){
+    const mine = m.sender === myRole;
+    const status = state==="sending" ? " ⏳" : state==="failed" ? ` <a href="#" data-retry="${m.tmp}" style="color:var(--danger);font-weight:700;">❌ Échec — Réessayer</a>` : (mine && m.read ? " ✓✓" : mine ? " ✓" : "");
+    return `<div style="align-self:${mine?'flex-end':'flex-start'}; max-width:80%; background:${mine?'var(--accent-dim)':'var(--surface-2)'}; color:var(--chalk); padding:8px 12px; border-radius:10px; font-size:0.88rem; word-break:break-word; white-space:pre-wrap; ${state==='sending'?'opacity:.6;':''}">${esc(m.content)}<div style="font-size:0.68rem; color:var(--chalk-dim); margin-top:3px; white-space:normal;">${hhmm(m.created_at)}${status}</div></div>`;
+  }
+  function paint(){
+    if(stopped) return;
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    const all = [...msgs.map(m=>bubble(m)), ...pending.map(m=>bubble(m, m.state))];
+    box.innerHTML = all.length ? all.join("") : `<div style="color:var(--chalk-dim); font-size:0.85rem; text-align:center; padding:20px 0;">Aucun message pour l'instant. Écris le premier 👋</div>`;
+    if(nearBottom || pending.length) box.scrollTop = box.scrollHeight;
+    box.querySelectorAll("[data-retry]").forEach(a=> a.onclick = (e)=>{ e.preventDefault(); const t = pending.find(x=>x.tmp===a.dataset.retry); if(t) send(t.content, t); });
+  }
+  async function markRead(){
+    if(msgs.some(m=> m.sender===otherRole && !m.read)){
+      msgs.forEach(m=>{ if(m.sender===otherRole) m.read = true; });
+      await sb.from("chat_messages").update({ read: true }).eq("student_id", student.id).eq("sender", otherRole).eq("read", false);
+      if(typeof updateNavBadges === "function") refreshBadges();
+    }
+  }
+  function add(m){
+    if(msgs.some(x=>x.id===m.id)) return false;
+    // remplace un message en attente identique (évite le doublon avec l'écho Realtime)
+    const i = pending.findIndex(p=> p.state==="sending" && p.content===m.content && m.sender===myRole);
+    if(i>=0) pending.splice(i,1);
+    msgs.push(m); msgs.sort((x,y)=> new Date(x.created_at)-new Date(y.created_at));
+    lastTs = msgs[msgs.length-1].created_at;
+    return true;
+  }
+  async function fetchNew(){
+    if(stopped) return;
+    if(!document.body.contains(box)){ stop(); return; }
+    let q = sb.from("chat_messages").select("*").eq("student_id", student.id).order("created_at");
+    if(lastTs) q = q.gt("created_at", lastTs);
+    const { data, error } = await q;
+    if(error || !data) return;
+    let changed = false;
+    data.forEach(m=>{ if(add(m)) changed = true; });
+    if(changed){ paint(); markRead(); }
+  }
+  async function refreshReadFlags(){ // met à jour les ✓✓ de mes messages
+    const { data } = await sb.from("chat_messages").select("id, read").eq("student_id", student.id).eq("sender", myRole).eq("read", true);
+    if(!data) return; const ids = new Set(data.map(d=>d.id)); let ch=false;
+    msgs.forEach(m=>{ if(m.sender===myRole && !m.read && ids.has(m.id)){ m.read = true; ch = true; } });
+    if(ch) paint();
+  }
+  function stop(){
+    stopped = true; clearInterval(timer);
+    if(chan){ try{ sb.removeChannel(chan); }catch(_){} chan = null; }
+  }
+  async function send(text, retryItem){
+    const tmp = retryItem ? retryItem.tmp : "t" + Date.now() + Math.random().toString(36).slice(2,6);
+    let item = retryItem;
+    if(!item){ item = { tmp, sender: myRole, content: text, created_at: new Date().toISOString(), state:"sending" }; pending.push(item); }
+    else item.state = "sending";
+    paint();
+    const { data, error } = await sb.from("chat_messages").insert({ student_id: student.id, sender: myRole, content: text }).select().single();
+    if(error || !data){ item.state = "failed"; paint(); return; }
+    pending = pending.filter(x=>x!==item);
+    add(data); paint();
+  }
+
+  form.onsubmit = (e)=>{
+    e.preventDefault();
+    const text = input.value.trim();
+    if(!text) return;
+    input.value = ""; input.focus();
+    send(text.slice(0, 2000));
+  };
+
+  // 1) chargement initial
+  (async ()=>{
+    box.innerHTML = `<div style="color:var(--chalk-dim); text-align:center; padding:20px 0;">Chargement…</div>`;
+    const { data, error } = await sb.from("chat_messages").select("*").eq("student_id", student.id).order("created_at");
+    if(error){ box.innerHTML = `<div class="auth-error">Impossible de charger les messages. <a href="#" id="chat-retry">Réessayer</a></div>`;
+      const r = box.querySelector("#chat-retry"); if(r) r.onclick = (e)=>{ e.preventDefault(); stop(); mountChat(box, form, input, student, isProfSide); }; return; }
+    msgs = data || []; lastTs = msgs.length ? msgs[msgs.length-1].created_at : null;
+    paint(); markRead();
+  })();
+
+  // 2) instantané : Realtime
+  try{
+    chan = sb.channel("chat-" + student.id + "-" + Math.random().toString(36).slice(2,7))
+      .on("postgres_changes", { event:"INSERT", schema:"public", table:"chat_messages", filter:`student_id=eq.${student.id}` }, (payload)=>{
+        if(stopped) return;
+        if(add(payload.new)){ paint(); if(payload.new.sender===otherRole) markRead(); }
+      })
+      .on("postgres_changes", { event:"UPDATE", schema:"public", table:"chat_messages", filter:`student_id=eq.${student.id}` }, ()=>{ if(!stopped) refreshReadFlags(); })
+      .subscribe();
+  }catch(_){ chan = null; }
+
+  // 3) filet de sécurité : vérifie toutes les 4 s (au cas où le temps réel serait coupé), et au retour sur l'onglet
+  timer = setInterval(()=>{ if(!document.hidden){ fetchNew(); refreshReadFlags(); } }, 4000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && !stopped) fetchNew(); });
+  return { stop };
+}
+
 async function openChatModal(student, isProfSide){
   const modal = openModal(`
-    <h2>Discussion — ${student.full_name}</h2>
-    <div id="chat-messages" style="max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:14px; padding:4px;"></div>
+    <h2>Discussion — ${esc(student.full_name)}</h2>
+    <div id="chat-messages" style="height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:14px; padding:4px;"></div>
     <form id="chat-form" style="display:flex; gap:8px;">
-      <input id="chat-input" placeholder="Écris un message…" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--chalk);" autocomplete="off">
+      <input id="chat-input" placeholder="Écris un message…" maxlength="2000" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--chalk);" autocomplete="off">
       <button type="submit" class="btn btn-primary" style="width:auto;">Envoyer</button>
     </form>
     <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancel-btn">Fermer</button></div>
   `);
-  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
-
-  async function loadMessages(){
-    const { data: messages } = await sb.from("chat_messages").select("*").eq("student_id", student.id).order("created_at");
-    const box = modal.querySelector("#chat-messages");
-    if(!messages || messages.length===0){
-      box.innerHTML = `<div style="color:var(--chalk-dim); font-size:0.85rem; text-align:center; padding:20px 0;">Aucun message pour l'instant.</div>`;
-    } else {
-      box.innerHTML = messages.map(m=>{
-        const mine = isProfSide ? m.sender==='prof' : m.sender==='eleve';
-        return `<div style="align-self:${mine?'flex-end':'flex-start'}; max-width:80%; background:${mine?'var(--accent-dim)':'var(--surface-2)'}; color:var(--chalk); padding:8px 12px; border-radius:10px; font-size:0.88rem;">
-          ${m.content}
-          <div style="font-size:0.68rem; color:var(--chalk-dim); margin-top:3px;">${new Date(m.created_at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>
-        </div>`;
-      }).join("");
-    }
-    box.scrollTop = box.scrollHeight;
-  }
-  await loadMessages();
-  await sb.from("chat_messages").update({ read: true }).eq("student_id", student.id).eq("sender", "eleve").eq("read", false);
-
-  modal.querySelector("#chat-form").onsubmit = async (e)=>{
-    e.preventDefault();
-    const input = modal.querySelector("#chat-input");
-    const content = input.value.trim();
-    if(!content) return;
-    input.value = "";
-    await sb.from("chat_messages").insert({
-      student_id: student.id,
-      sender: isProfSide ? "prof" : "eleve",
-      content,
-    });
-    await loadMessages();
-  };
+  const chat = mountChat(modal.querySelector("#chat-messages"), modal.querySelector("#chat-form"), modal.querySelector("#chat-input"), student, isProfSide);
+  modal.querySelector("#cancel-btn").onclick = ()=>{ chat.stop(); modal.remove(); renderPage(); };
+  modal.onclick = (e)=>{ if(e.target===modal){ chat.stop(); modal.remove(); renderPage(); } };
+  setTimeout(()=>{ const i = modal.querySelector("#chat-input"); if(i) i.focus(); }, 50);
 }
 
 async function renderMyMessages(main){
@@ -1317,40 +1408,14 @@ async function renderMyMessages(main){
   main.innerHTML = `
     <div class="page-head"><div><h1>Messages</h1><div class="page-sub">Discussion avec ton professeur</div></div></div>
     <div class="panel">
-      <div id="chat-messages" style="max-height:50vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:14px; padding:4px;"></div>
+      <div id="chat-messages" style="height:50vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:14px; padding:4px;"></div>
       <form id="chat-form" style="display:flex; gap:8px;">
-        <input id="chat-input" placeholder="Écris un message…" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--chalk);" autocomplete="off">
+        <input id="chat-input" placeholder="Écris un message…" maxlength="2000" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--chalk);" autocomplete="off">
         <button type="submit" class="btn btn-primary" style="width:auto;">Envoyer</button>
       </form>
     </div>
   `;
-  async function loadMessages(){
-    const { data: messages } = await sb.from("chat_messages").select("*").eq("student_id", me.id).order("created_at");
-    const box = document.getElementById("chat-messages");
-    if(!messages || messages.length===0){
-      box.innerHTML = `<div style="color:var(--chalk-dim); font-size:0.85rem; text-align:center; padding:20px 0;">Aucun message pour l'instant.</div>`;
-    } else {
-      box.innerHTML = messages.map(m=>{
-        const mine = m.sender==='eleve';
-        return `<div style="align-self:${mine?'flex-end':'flex-start'}; max-width:80%; background:${mine?'var(--accent-dim)':'var(--surface-2)'}; color:var(--chalk); padding:8px 12px; border-radius:10px; font-size:0.88rem;">
-          ${m.content}
-          <div style="font-size:0.68rem; color:var(--chalk-dim); margin-top:3px;">${new Date(m.created_at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>
-        </div>`;
-      }).join("");
-    }
-    box.scrollTop = box.scrollHeight;
-  }
-  await loadMessages();
-  await sb.from("chat_messages").update({ read: true }).eq("student_id", me.id).eq("sender", "prof").eq("read", false);
-  document.getElementById("chat-form").onsubmit = async (e)=>{
-    e.preventDefault();
-    const input = document.getElementById("chat-input");
-    const content = input.value.trim();
-    if(!content) return;
-    input.value = "";
-    await sb.from("chat_messages").insert({ student_id: me.id, sender: "eleve", content });
-    await loadMessages();
-  };
+  mountChat(document.getElementById("chat-messages"), document.getElementById("chat-form"), document.getElementById("chat-input"), me, false);
 }
 
 async function openStudentForm(student){
