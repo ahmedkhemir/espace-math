@@ -1,7 +1,7 @@
 /* Service worker — Espace Maths
    Met en cache la "coquille" de l'app pour un démarrage rapide.
    Les données (Supabase) ne sont JAMAIS mises en cache : elles viennent toujours du serveur. */
-const CACHE = "espace-maths-v15";
+const CACHE = "espace-maths-v16";
 const SHELL = [
   "./",
   "index.html",
@@ -62,12 +62,15 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Espace Maths", body: e.data ? e.data.text() : "" }; }
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    // si l'app est ouverte et visible, elle affiche déjà sa propre bannière
-    if (wins.some((w) => w.visibilityState === "visible")) return;
+    // si l'app est au premier plan (visible ET active), elle affiche déjà sa propre bannière.
+    // Sinon on affiche TOUJOURS la notification (écran verrouillé, autre appli, onglet en arrière-plan).
+    if (wins.some((w) => w.visibilityState === "visible" && w.focused)) return;
     await self.registration.showNotification(d.title || "Espace Maths", {
       body: d.body || "Nouveau message",
       icon: "icon-192.png",
       badge: "favicon.png",
+      requireInteraction: false,
+      silent: false,
       tag: d.tag || "chat",
       renotify: true,
       vibrate: [120, 60, 120],

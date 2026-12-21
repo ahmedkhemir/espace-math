@@ -797,10 +797,29 @@ async function notifyIncoming(m){
   }
 }
 function notifCardHTML(){
+  if("Notification" in window && Notification.permission === "granted"){
+    return `<div class="install-card notif-card"><div style="font-size:1.6rem;">🔔</div><div style="flex:1;"><strong>Notifications activées</strong><div style="font-size:.85rem;color:var(--chalk-dim);">Teste-les : appuie sur le bouton, puis <b>verrouille ton téléphone</b>. La notification arrive dans 10 secondes.</div><div id="notif-test-msg" style="font-size:.82rem;margin-top:4px;"></div></div><button class="btn btn-ghost" id="notif-test" style="width:auto;">Tester dans 10 s</button></div>`;
+  }
   if(!("Notification" in window) || Notification.permission !== "default") return "";
   return `<div class="install-card notif-card"><div style="font-size:1.6rem;">🔔</div><div style="flex:1;"><strong>Active les notifications</strong><div style="font-size:.85rem;color:var(--chalk-dim);">Sois prévenu dès qu'un message arrive, même quand l'application est fermée ou le téléphone verrouillé.</div></div><button class="btn btn-primary" id="notif-on" style="width:auto;">Activer</button></div>`;
 }
 function bindNotifCard(root){
+  const t = root.querySelector("#notif-test");
+  if(t){
+    t.onclick = async ()=>{
+      const msg = root.querySelector("#notif-test-msg");
+      const ok = await savePushSubscription();   // (ré)enregistre cet appareil juste avant le test
+      if(!ok){ msg.innerHTML = `<span style="color:var(--danger);">Cet appareil ne peut pas recevoir de notifications push (navigateur non compatible ou autorisation bloquée).</span>`; return; }
+      t.disabled = true; let n = 10;
+      const tick = setInterval(async ()=>{
+        n--; msg.textContent = `Envoi dans ${n} s… verrouille ton téléphone maintenant 🔒`;
+        if(n<=0){ clearInterval(tick); const { error } = await sb.rpc("test_my_push");
+          msg.innerHTML = error ? `<span style="color:var(--danger);">Erreur : ${esc(error.message)}</span>` : "Envoyé ✅ — tu devrais la voir apparaître. Sinon, vérifie les réglages de notifications de Chrome et la batterie.";
+          t.disabled = false; }
+      }, 1000);
+      msg.textContent = "Envoi dans 10 s… verrouille ton téléphone maintenant 🔒";
+    };
+  }
   const b = root.querySelector("#notif-on"); if(!b) return;
   b.onclick = async ()=>{
     unlockAudio(); b.disabled = true; b.textContent = "…";
