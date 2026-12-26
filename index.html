@@ -326,6 +326,24 @@
   #chat-input{ min-width:0; } #chat-form .btn{ flex-shrink:0; }
   .notif-card{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 
+
+  /* --- ressources en dossiers --- */
+  .res-niveau{ margin-bottom:12px; }
+  details.res-folder{ border:1px solid rgba(14,90,74,.18); border-radius:14px; background:#fff; margin-bottom:10px; overflow:hidden; }
+  details.res-folder > summary{ display:flex; align-items:center; gap:10px; padding:13px 14px; cursor:pointer; list-style:none; font-weight:800; color:var(--green); font-size:1.02rem; user-select:none; }
+  details.res-folder > summary::-webkit-details-marker{ display:none; }
+  details.res-folder > summary::after{ content:"›"; margin-left:auto; font-size:1.5rem; line-height:1; transition:transform .2s; color:var(--chalk-dim); }
+  details.res-folder[open] > summary::after{ transform:rotate(90deg); }
+  details.res-folder[open] > summary{ background:rgba(14,90,74,.07); }
+  .res-ico{ font-size:1.3rem; } .res-name{ flex:0 1 auto; }
+  .res-count{ background:var(--gold); color:#3a2a00; border-radius:20px; padding:1px 10px; font-size:.78rem; font-weight:800; }
+  .res-inner{ padding:8px 10px 10px; }
+  details.res-sub{ border-radius:12px; margin:6px 0 0; background:#FBF8EE; }
+  details.res-sub > summary{ font-size:.95rem; padding:10px 12px; }
+  .res-row{ display:flex; align-items:center; gap:10px; padding:10px 6px; border-bottom:1px dashed rgba(14,90,74,.15); flex-wrap:wrap; }
+  .res-row:last-child{ border-bottom:none; }
+  .res-title{ flex:1; min-width:150px; font-weight:600; } .res-title small{ display:block; color:var(--chalk-dim); font-weight:400; font-size:.78rem; margin-top:2px; }
+  .res-open{ margin-left:auto; } .res-empty{ color:var(--chalk-dim); font-size:.88rem; padding:8px 6px; }
   /* --- groupes d'élèves --- */
   .grp-tag{ display:inline-block; margin-top:3px; font-size:.7rem; font-weight:700; color:#fff; background:var(--green); border-radius:20px; padding:1px 8px; width:fit-content; }
   tr.grp-head td{ background:rgba(14,90,74,.09); color:var(--green); font-weight:800; font-size:.82rem; padding:6px 12px; letter-spacing:.02em; }
@@ -2161,6 +2179,18 @@ function openGradeForm(students){
 /* ============================================================
    RESSOURCES (PDF / VIDÉO) — classées par section et niveau
    ============================================================ */
+const RES_CATS = [
+  { id:"serie",      label:"Séries",      icon:"📘", core:true },
+  { id:"devoir",     label:"Devoirs",     icon:"📝", core:true },
+  { id:"correction", label:"Corrections", icon:"✅", core:true },
+  { id:"cours",      label:"Cours",       icon:"📚", core:false },
+];
+function chapterOptionsHTML(resources, niveau){
+  const set = new Set();
+  (resources||[]).forEach(r=>{ if(r.categorie==="serie" && r.chapitre && (!niveau || r.niveau===niveau)) set.add(r.chapitre); });
+  return [...set].sort((x,y)=>x.localeCompare(y,"fr")).map(c=>`<option value="${esc(c)}"></option>`).join("");
+}
+
 async function renderResources(main, isProf){
   const { data: resources } = await sb.from("course_resources").select("*").order("niveau").order("ordre");
   let myStudent = null;
@@ -2176,45 +2206,67 @@ async function renderResources(main, isProf){
     return true;
   });
 
+  state.resOpen = state.resOpen || {};
+  const natural = (a,b)=> String(a.titre).localeCompare(String(b.titre), "fr", { numeric:true, sensitivity:"base" });
+  const rowHTML = (r)=> `
+    <div class="res-row">
+      <span class="tag ${r.type==='pdf'?'tag-warn':'tag-ok'}">${esc(String(r.type).toUpperCase())}</span>
+      <div class="res-title">${esc(r.titre)}${r.description?`<small>${esc(r.description)}</small>`:''}</div>
+      ${isProf ? `<span class="tag ${r.visible?'tag-ok':'tag-bad'}" title="Visible par les élèves">${r.visible?'Visible':'Masqué'}</span>
+        <button class="icon-btn" data-edit-res="${r.id}" title="Modifier / déplacer">✎</button>
+        <button class="icon-btn" data-del-res="${r.id}" title="Supprimer" style="color:var(--danger);">✕</button>` : ""}
+      <button class="icon-btn res-open" data-open="${r.id}">${isProf ? "Ouvrir" : "Télécharger →"}</button>
+    </div>`;
+  const isOpen = (key, dflt)=> state.resOpen[key] === undefined ? dflt : state.resOpen[key];
+  const folder = (key, icon, label, count, inner, dflt, cls)=> `
+    <details class="${cls||'res-folder'}" data-key="${esc(key)}" ${isOpen(key,dflt)?'open':''}>
+      <summary><span class="res-ico">${icon}</span><span class="res-name">${esc(label)}</span><span class="res-count">${count}</span></summary>
+      <div class="res-inner">${inner}</div>
+    </details>`;
+
   const groups = {};
-  visible.forEach(r=>{
-    const key = r.niveau || "Tous niveaux";
-    groups[key] = groups[key] || [];
-    groups[key].push(r);
-  });
+  visible.forEach(r=>{ const key = r.niveau || "Tous niveaux"; (groups[key] = groups[key] || []).push(r); });
   const groupKeys = Object.keys(groups).sort();
+
+  const niveauBlock = (nv)=>{
+    const docs = groups[nv];
+    return RES_CATS.map(cat=>{
+      const list = docs.filter(r=> (r.categorie||"serie") === cat.id);
+      if(!list.length && !(isProf && cat.core)) return "";
+      let inner;
+      if(!list.length){ inner = `<div class="res-empty">Aucun document pour l'instant.</div>`; }
+      else if(cat.id === "serie"){
+        const byChap = {};
+        list.forEach(r=>{ const c = (r.chapitre||"").trim() || "Sans chapitre"; (byChap[c] = byChap[c] || []).push(r); });
+        const chaps = Object.keys(byChap).sort((x,y)=> x==="Sans chapitre" ? 1 : y==="Sans chapitre" ? -1 : x.localeCompare(y,"fr"));
+        inner = chaps.map(c=> folder(`${nv}|serie|${c}`, "📂", c, byChap[c].length, byChap[c].sort(natural).map(rowHTML).join(""), false, "res-folder res-sub")).join("");
+      } else {
+        inner = list.sort(natural).map(rowHTML).join("");
+      }
+      return folder(`${nv}|${cat.id}`, cat.icon, cat.label, list.length, inner, cat.id==="serie");
+    }).join("");
+  };
 
   main.innerHTML = `
     <div class="page-head">
-      <div><h1>Ressources</h1><div class="page-sub">Cours en PDF et vidéo, classés par section et niveau</div></div>
+      <div><h1>Ressources</h1><div class="page-sub">Classées en dossiers : séries (par chapitre), devoirs et corrections</div></div>
       ${isProf ? `<button class="btn btn-primary" id="add-resource" style="width:auto;">+ Ajouter une ressource</button>` : ``}
     </div>
     ${groupKeys.length===0 ? `<div class="panel"><div class="empty-state">Aucune ressource disponible.</div></div>` :
       groupKeys.map(key => `
       <div class="panel">
-        <h3>${key}</h3>
-        <table>
-          <thead><tr><th>Titre</th><th>Type</th><th>Matière</th>${isProf?'<th>Visible</th><th></th>':'<th></th>'}</tr></thead>
-          <tbody>
-            ${groups[key].map(r=>`
-              <tr>
-                <td>${r.titre}${r.description?`<div style="color:var(--chalk-dim); font-size:0.78rem;">${r.description}</div>`:''}</td>
-                <td><span class="tag ${r.type==='pdf'?'tag-warn':'tag-ok'}">${r.type.toUpperCase()}</span></td>
-                <td>${r.matiere}</td>
-                ${isProf?`<td><span class="tag ${r.visible?'tag-ok':'tag-bad'}">${r.visible?'Oui':'Non'}</span></td>
-                <td style="text-align:right;"><button class="icon-btn" data-open="${r.id}">Ouvrir</button> <span style="display:inline-block; width:14px;"></span><button class="icon-btn" data-del-res="${r.id}" style="color:var(--danger);">✕</button></td>`
-                :`<td style="text-align:right;"><button class="icon-btn" data-open="${r.id}">Télécharger →</button></td>`}
-              </tr>`).join("")}
-          </tbody>
-        </table>
+        <h3 class="res-niveau">${esc(key)}</h3>
+        ${niveauBlock(key)}
       </div>`).join("")
     }
   `;
+  main.querySelectorAll("details[data-key]").forEach(d=> d.addEventListener("toggle", ()=>{ state.resOpen[d.dataset.key] = d.open; }));
   if(isProf){
-    document.getElementById("add-resource").onclick = () => openResourceForm();
+    document.getElementById("add-resource").onclick = () => openResourceForm(resources);
     document.querySelectorAll("[data-del-res]").forEach(b=> b.onclick = async ()=>{
       if(confirm("Supprimer cette ressource ?")){ await sb.from("course_resources").delete().eq("id", b.dataset.delRes); renderPage(); }
     });
+    document.querySelectorAll("[data-edit-res]").forEach(b=> b.onclick = ()=> openResourceEdit((resources||[]).find(x=>x.id===b.dataset.editRes), resources));
   }
   document.querySelectorAll("[data-open]").forEach(b=> b.onclick = async ()=>{
     const r = visible.find(x=>x.id===b.dataset.open) || (resources||[]).find(x=>x.id===b.dataset.open);
@@ -2226,12 +2278,35 @@ async function renderResources(main, isProf){
   });
 }
 
-function openResourceForm(){
+function dossierFieldsHTML(cat, chap){
+  return `
+    <div class="field"><label>Dossier</label>
+      <select id="r-cat">${RES_CATS.map(c=>`<option value="${c.id}" ${c.id===cat?'selected':''}>${c.icon} ${c.label}</option>`).join("")}</select></div>
+    <div class="field" id="chap-field"><label>Chapitre (pour les séries)</label>
+      <input id="r-chap" list="chap-list" placeholder="Ex : Limites et continuité" value="${esc(chap||"")}" maxlength="60" autocomplete="off">
+      <datalist id="chap-list"></datalist>
+      <div style="color:var(--chalk-dim); font-size:.78rem; margin-top:4px;">Choisis un chapitre déjà créé dans la liste, ou écris-en un nouveau.</div></div>`;
+}
+function bindDossierFields(modal, resources, getNiveau){
+  const cat = modal.querySelector("#r-cat"), chapField = modal.querySelector("#chap-field"), dl = modal.querySelector("#chap-list");
+  const refresh = ()=>{ chapField.style.display = cat.value === "serie" ? "block" : "none"; dl.innerHTML = chapterOptionsHTML(resources, getNiveau()); };
+  cat.onchange = refresh; refresh();
+  return refresh;
+}
+
+function openResourceForm(resources){
   const modal = openModal(`
     <h2>Ajouter une ressource</h2>
     <form id="resource-form">
-      <div class="field"><label>Titre</label><input required id="r-titre"></div>
+      <div class="field"><label>Titre</label><input required id="r-titre" placeholder="Ex : Série 1 — Limites"></div>
       <div class="field"><label>Description</label><input id="r-desc"></div>
+      <div class="field"><label>Section / Niveau (laisser "Tous" si pour tout le monde)</label>
+        <select id="r-niveau">
+          <option value="">Tous niveaux</option>
+          ${NIVEAUX.map(n=>`<option value="${esc(n.label)}">${esc(n.label)}</option>`).join("")}
+        </select>
+      </div>
+      ${dossierFieldsHTML("serie","")}
       <div class="field"><label>Type</label>
         <select id="r-type">
           <option value="pdf">PDF</option>
@@ -2240,12 +2315,6 @@ function openResourceForm(){
       </div>
       <div class="field" id="pdf-field"><label>Fichier PDF</label><input type="file" id="r-file" accept="application/pdf"></div>
       <div class="field" id="video-field" style="display:none;"><label>Lien vidéo (YouTube, Vimeo…)</label><input id="r-video-url" placeholder="https://..."></div>
-      <div class="field"><label>Section / Niveau (laisser "Tous" si pour tout le monde)</label>
-        <select id="r-niveau">
-          <option value="">Tous niveaux</option>
-          ${NIVEAUX.map(n=>`<option value="${n.label}">${n.label}</option>`).join("")}
-        </select>
-      </div>
       <div class="field"><label>Matière</label><input id="r-matiere" value="Mathématiques"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
@@ -2254,6 +2323,9 @@ function openResourceForm(){
     </form>
   `);
   const typeSel = modal.querySelector("#r-type");
+  const niveauSel = modal.querySelector("#r-niveau");
+  const refreshChap = bindDossierFields(modal, resources, ()=> niveauSel.value);
+  niveauSel.addEventListener("change", refreshChap);
   typeSel.onchange = ()=>{
     modal.querySelector("#pdf-field").style.display = typeSel.value==="pdf"?"block":"none";
     modal.querySelector("#video-field").style.display = typeSel.value==="video"?"block":"none";
@@ -2277,18 +2349,54 @@ function openResourceForm(){
     } else {
       video_url = modal.querySelector("#r-video-url").value.trim();
     }
-    const niveauVal = modal.querySelector("#r-niveau").value;
+    const niveauVal = niveauSel.value;
     const ni = niveauInfo(niveauVal);
-    await sb.from("course_resources").insert({
+    const categorie = modal.querySelector("#r-cat").value;
+    const chap = modal.querySelector("#r-chap").value.trim();
+    const { error } = await sb.from("course_resources").insert({
       titre: modal.querySelector("#r-titre").value.trim(),
       description: modal.querySelector("#r-desc").value.trim(),
       type, fichier_path, video_url,
       niveau: niveauVal || null,
       filiere: ni ? ni.filiere : null,
       matiere: modal.querySelector("#r-matiere").value.trim(),
+      categorie,
+      chapitre: categorie === "serie" && chap ? chap : null,
     });
+    if(error){ alert("Erreur : " + error.message); return; }
     modal.remove();
     renderPage();
+  };
+}
+
+function openResourceEdit(r, resources){
+  if(!r) return;
+  const modal = openModal(`
+    <h2>Modifier la ressource</h2>
+    <form id="res-edit-form">
+      <div class="field"><label>Titre</label><input required id="e-titre" value="${esc(r.titre)}"></div>
+      <div class="field"><label>Description</label><input id="e-desc" value="${esc(r.description||"")}"></div>
+      ${dossierFieldsHTML(r.categorie||"serie", r.chapitre)}
+      <div class="field"><label><input type="checkbox" id="e-visible" ${r.visible?'checked':''} style="width:auto;margin-right:8px;">Visible par les élèves</label></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-btn">Annuler</button>
+        <button type="submit" class="btn btn-primary" style="width:auto;">Enregistrer</button>
+      </div>
+    </form>`);
+  bindDossierFields(modal, resources, ()=> r.niveau);
+  modal.querySelector("#cancel-btn").onclick = ()=> modal.remove();
+  modal.querySelector("#res-edit-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const categorie = modal.querySelector("#r-cat").value;
+    const chap = modal.querySelector("#r-chap").value.trim();
+    const { error } = await sb.from("course_resources").update({
+      titre: modal.querySelector("#e-titre").value.trim(),
+      description: modal.querySelector("#e-desc").value.trim(),
+      categorie, chapitre: categorie === "serie" && chap ? chap : null,
+      visible: modal.querySelector("#e-visible").checked,
+    }).eq("id", r.id);
+    if(error){ alert("Erreur : " + error.message); return; }
+    modal.remove(); renderPage();
   };
 }
 
