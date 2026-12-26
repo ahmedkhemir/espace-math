@@ -343,7 +343,9 @@
   .res-row{ display:flex; align-items:center; gap:10px; padding:10px 6px; border-bottom:1px dashed rgba(14,90,74,.15); flex-wrap:wrap; }
   .res-row:last-child{ border-bottom:none; }
   .res-title{ flex:1; min-width:150px; font-weight:600; } .res-title small{ display:block; color:var(--chalk-dim); font-weight:400; font-size:.78rem; margin-top:2px; }
-  .res-open{ margin-left:auto; } .res-empty{ color:var(--chalk-dim); font-size:.88rem; padding:8px 6px; }
+  .res-actions{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
+.res-dl{ background:var(--teal); color:#fff; border-color:var(--teal); }
+.res-open{ } .res-empty{ color:var(--chalk-dim); font-size:.88rem; padding:8px 6px; }
   /* --- groupes d'élèves --- */
   .grp-tag{ display:inline-block; margin-top:3px; font-size:.7rem; font-weight:700; color:#fff; background:var(--green); border-radius:20px; padding:1px 8px; width:fit-content; }
   tr.grp-head td{ background:rgba(14,90,74,.09); color:var(--green); font-weight:800; font-size:.82rem; padding:6px 12px; letter-spacing:.02em; }
@@ -2215,7 +2217,11 @@ async function renderResources(main, isProf){
       ${isProf ? `<span class="tag ${r.visible?'tag-ok':'tag-bad'}" title="Visible par les élèves">${r.visible?'Visible':'Masqué'}</span>
         <button class="icon-btn" data-edit-res="${r.id}" title="Modifier / déplacer">✎</button>
         <button class="icon-btn" data-del-res="${r.id}" title="Supprimer" style="color:var(--danger);">✕</button>` : ""}
-      <button class="icon-btn res-open" data-open="${r.id}">${isProf ? "Ouvrir" : "Télécharger →"}</button>
+      <span class="res-actions">${r.video_url
+        ? `<button class="icon-btn res-open" data-open="${r.id}">▶ Voir la vidéo</button>`
+        : r.fichier_path
+          ? `<button class="icon-btn res-open" data-view="${r.id}">👁 Voir</button><button class="icon-btn res-open res-dl" data-dl="${r.id}">⬇ Télécharger</button>`
+          : ""}</span>
     </div>`;
   const isOpen = (key, dflt)=> state.resOpen[key] === undefined ? dflt : state.resOpen[key];
   const folder = (key, icon, label, count, inner, dflt, cls)=> `
@@ -2268,12 +2274,37 @@ async function renderResources(main, isProf){
     });
     document.querySelectorAll("[data-edit-res]").forEach(b=> b.onclick = ()=> openResourceEdit((resources||[]).find(x=>x.id===b.dataset.editRes), resources));
   }
-  document.querySelectorAll("[data-open]").forEach(b=> b.onclick = async ()=>{
-    const r = visible.find(x=>x.id===b.dataset.open) || (resources||[]).find(x=>x.id===b.dataset.open);
-    if(r.video_url){ window.open(r.video_url, "_blank"); }
-    else if(r.fichier_path){
-      const { data } = await sb.storage.from("course-files").createSignedUrl(r.fichier_path, 3600);
-      if(data?.signedUrl) window.open(data.signedUrl, "_blank");
+  const findRes = (id)=> visible.find(x=>x.id===id) || (resources||[]).find(x=>x.id===id);
+  document.querySelectorAll("[data-open]").forEach(b=> b.onclick = ()=>{
+    const r = findRes(b.dataset.open);
+    if(r && r.video_url) window.open(r.video_url, "_blank");
+  });
+  // Voir : ouvre le fichier dans un nouvel onglet
+  document.querySelectorAll("[data-view]").forEach(b=> b.onclick = async ()=>{
+    const r = findRes(b.dataset.view); if(!r || !r.fichier_path) return;
+    const w = window.open("", "_blank");
+    const { data, error } = await sb.storage.from("course-files").createSignedUrl(r.fichier_path, 3600);
+    if(data?.signedUrl){ if(w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl; }
+    else { if(w) w.close(); alert("Impossible d'ouvrir le fichier" + (error ? " : " + error.message : ".")); }
+  });
+  // Télécharger : force l'enregistrement du fichier sur l'appareil
+  document.querySelectorAll("[data-dl]").forEach(b=> b.onclick = async ()=>{
+    const r = findRes(b.dataset.dl); if(!r || !r.fichier_path) return;
+    const old = b.textContent; b.disabled = true; b.textContent = "⏳ …";
+    try{
+      const ext = (String(r.fichier_path).match(/\.([A-Za-z0-9]{2,5})$/)||[])[1] || (r.type==="pdf"?"pdf":"mp4");
+      const base = String(r.titre||"document").replace(/[\\/:*?"<>|]+/g," ").trim().slice(0,80) || "document";
+      const fname = base + "." + ext.toLowerCase();
+      const { data, error } = await sb.storage.from("course-files").createSignedUrl(r.fichier_path, 3600, { download: fname });
+      if(error || !data?.signedUrl) throw new Error(error?.message || "lien indisponible");
+      const a = document.createElement("a");
+      a.href = data.signedUrl; a.download = fname; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+      b.textContent = "✓ Téléchargé";
+      setTimeout(()=>{ b.textContent = old; b.disabled = false; }, 2500);
+    }catch(e){
+      alert("Le téléchargement a échoué : " + e.message);
+      b.textContent = old; b.disabled = false;
     }
   });
 }
