@@ -346,6 +346,15 @@
   .res-actions{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
 .res-dl{ background:var(--teal); color:#fff; border-color:var(--teal); }
 .res-open{ } .res-empty{ color:var(--chalk-dim); font-size:.88rem; padding:8px 6px; }
+  .tg-box{ border:1.5px solid rgba(14,90,74,.2); border-radius:14px; padding:10px 12px; background:#fff; max-height:300px; overflow:auto; }
+  .tg-opt{ display:flex; align-items:center; gap:10px; padding:7px 4px; cursor:pointer; font-weight:600; color:var(--chalk); }
+  .tg-opt input{ width:20px; height:20px; accent-color:var(--teal); flex:none; }
+  .tg-opt small{ font-weight:400; color:var(--chalk-dim); }
+  .tg-all{ border-bottom:1px dashed rgba(14,90,74,.2); margin-bottom:6px; }
+  .tg-sub.off{ opacity:.4; }
+  .tg-niv{ margin-bottom:4px; } .tg-grps{ margin-left:28px; border-left:3px solid rgba(14,143,115,.25); padding-left:10px; }
+  .tg-grps .tg-opt{ font-weight:500; }
+  .ann-sec{ margin-bottom:10px; }
   /* --- groupes d'élèves --- */
   .grp-tag{ display:inline-block; margin-top:3px; font-size:.7rem; font-weight:700; color:#fff; background:var(--green); border-radius:20px; padding:1px 8px; width:fit-content; }
   tr.grp-head td{ background:rgba(14,90,74,.09); color:var(--green); font-weight:800; font-size:.82rem; padding:6px 12px; letter-spacing:.02em; }
@@ -1462,6 +1471,36 @@ async function loadTicker(){
   }catch(_){}
 }
 
+function annSectionsHTML(list, groups, today, targetLabel){
+  const gMap = {}; (groups||[]).forEach(g=> gMap[g.id] = g);
+  const secs = {};
+  const keyOf = (a)=> a.group_id ? "g:"+a.group_id : a.niveau ? "n:"+a.niveau : "all";
+  list.forEach(a=>{ (secs[keyOf(a)] = secs[keyOf(a)] || []).push(a); });
+  const lvlIdx = (nv)=>{ const i = NIVEAUX.findIndex(n=>n.label===nv); return i<0?99:i; };
+  const keys = Object.keys(secs).sort((x,y)=>{
+    const rank = (k)=> k==="all" ? [0,0,""] : k.startsWith("n:") ? [1,lvlIdx(k.slice(2)),""] : [2, lvlIdx((gMap[k.slice(2)]||{}).niveau), ((gMap[k.slice(2)]||{}).name||"")];
+    const a=rank(x), b=rank(y);
+    return a[0]-b[0] || a[1]-b[1] || String(a[2]).localeCompare(String(b[2]),"fr");
+  });
+  const title = (k)=> k==="all" ? "🌍 Tous les élèves" : k.startsWith("n:") ? "🎓 " + k.slice(2) + " (tout le niveau)" : (gMap[k.slice(2)] ? `👥 ${gMap[k.slice(2)].name} — ${gMap[k.slice(2)].niveau}` : "👥 Groupe supprimé");
+  const item = (a)=>{
+    const expired = a.expire_le && a.expire_le < today;
+    return `<div class="ann-item ${(!a.actif||expired)?'off':''}">
+      <div class="ann-main"><div>${esc(a.texte)}</div>
+        <small>publiée le ${fmtDate(a.created_at)}${a.expire_le ? ` · jusqu'au ${fmtDate(a.expire_le)}` : ""}${expired ? " · expirée" : ""}${!a.actif ? " · masquée" : ""}</small></div>
+      <div class="ann-btns">
+        <button class="icon-btn" data-toggle="${a.id}" title="${a.actif?'Masquer':'Réactiver'}">${a.actif?'👁️':'🚫'}</button>
+        <button class="icon-btn" data-delann="${a.id}" title="Supprimer" style="color:var(--danger);">✕</button>
+      </div></div>`;
+  };
+  return keys.map(k=>{
+    const liveN = secs[k].filter(a=> a.actif && (!a.expire_le || a.expire_le >= today)).length;
+    return `<details class="res-folder ann-sec" open>
+      <summary><span class="res-name">${esc(title(k))}</span><span class="res-count" style="white-space:nowrap;" title="${liveN} active(s) sur ${secs[k].length}">${liveN}/${secs[k].length}</span></summary>
+      <div class="res-inner ann-list">${secs[k].map(item).join("")}</div></details>`;
+  }).join("");
+}
+
 async function renderAnnouncements(main){
   const { data: list, error } = await sb.from("announcements").select("*, student_groups(name)").order("created_at", {ascending:false});
   if(error) throw error;
@@ -1482,12 +1521,17 @@ async function renderAnnouncements(main){
         <div class="field"><label>Texte (300 caractères max)</label>
           <textarea id="ann-text" rows="2" maxlength="300" required placeholder="Ex : Séance Bac Maths samedi 27/12 à 10h00 — salle 2"></textarea></div>
         <div class="ann-row">
-          <div class="field"><label>Pour qui ?</label>
-            <select id="ann-niveau">
-              <option value="">Tous les élèves</option>
-              <optgroup label="Un niveau entier">${NIVEAUX.map(n=>`<option value="n:${esc(n.label)}">${esc(n.label)}</option>`).join("")}</optgroup>
-              ${(annGroups&&annGroups.length) ? `<optgroup label="Un groupe précis">${annGroups.map(g=>`<option value="g:${g.id}">👥 ${esc(g.name)} — ${esc(g.niveau)}</option>`).join("")}</optgroup>` : ""}
-            </select>
+          <div class="field"><label>Pour qui ? <span style="font-weight:400;color:var(--chalk-dim);">(tu peux cocher plusieurs groupes)</span></label>
+            <div class="tg-box" id="ann-targets">
+              <label class="tg-opt tg-all"><input type="checkbox" value="all"> <span>🌍 Tous les élèves</span></label>
+              <div class="tg-sub" id="tg-others">
+                ${(annGroups&&annGroups.length) ? NIVEAUX.filter(n=> annGroups.some(g=>g.niveau===n.label)).map(n=>`
+                  <div class="tg-niv"><label class="tg-opt"><input type="checkbox" value="n:${esc(n.label)}"> <span>🎓 ${esc(n.label)} <small>(tout le niveau)</small></span></label>
+                    <div class="tg-grps">${annGroups.filter(g=>g.niveau===n.label).map(g=>`<label class="tg-opt"><input type="checkbox" value="g:${g.id}"> <span>👥 ${esc(g.name)}</span></label>`).join("")}</div></div>`).join("")
+                  : ""}
+                ${NIVEAUX.filter(n=> !(annGroups||[]).some(g=>g.niveau===n.label)).map(n=>`<label class="tg-opt"><input type="checkbox" value="n:${esc(n.label)}"> <span>🎓 ${esc(n.label)} <small>(tout le niveau)</small></span></label>`).join("")}
+              </div>
+            </div>
             ${(annGroups&&annGroups.length) ? "" : `<div style="color:var(--chalk-dim); font-size:.78rem; margin-top:4px;">Crée des groupes dans l'onglet « Groupes » pour cibler seulement certains élèves.</div>`}</div>
           <div class="field"><label>Afficher jusqu'au (facultatif)</label><input type="date" id="ann-exp"></div>
         </div>
@@ -1497,28 +1541,32 @@ async function renderAnnouncements(main){
     </div>
     <div class="panel">
       <h2 style="margin-bottom:10px;">Toutes les annonces</h2>
-      ${(list&&list.length) ? `<div class="ann-list">${list.map(a=>{
-        const expired = a.expire_le && a.expire_le < today;
-        return `<div class="ann-item ${(!a.actif||expired)?'off':''}">
-          <div class="ann-main"><div>${esc(a.texte)}</div>
-            <small>${esc(targetLabel(a))} · publiée le ${fmtDate(a.created_at)}${a.expire_le ? ` · jusqu'au ${fmtDate(a.expire_le)}` : ""}${expired ? " · expirée" : ""}</small></div>
-          <div class="ann-btns">
-            <button class="icon-btn" data-toggle="${a.id}" title="${a.actif?'Masquer':'Réactiver'}">${a.actif?'👁️':'🚫'}</button>
-            <button class="icon-btn" data-delann="${a.id}" title="Supprimer" style="color:var(--danger);">✕</button>
-          </div></div>`; }).join("")}</div>` : `<div class="empty-state">Aucune annonce.</div>`}
+      ${(list&&list.length) ? annSectionsHTML(list, annGroups, today, targetLabel) : `<div class="empty-state">Aucune annonce.</div>`}
     </div>`;
   bindNotifCard(main);
+  const tgAll = main.querySelector('#ann-targets input[value="all"]');
+  const tgOthers = main.querySelector("#tg-others");
+  const syncAll = ()=>{ tgOthers.classList.toggle("off", tgAll.checked); tgOthers.querySelectorAll("input").forEach(i=>{ i.disabled = tgAll.checked; if(tgAll.checked) i.checked = false; }); };
+  tgAll.onchange = syncAll;
+  // cocher un niveau entier décoche ses groupes (déjà inclus)
+  main.querySelectorAll('#ann-targets input[value^="n:"]').forEach(i=> i.onchange = ()=>{
+    const wrap = i.closest(".tg-niv"); if(!wrap) return;
+    wrap.querySelectorAll('.tg-grps input').forEach(g=>{ g.disabled = i.checked; if(i.checked) g.checked = false; });
+  });
   main.querySelector("#ann-form").onsubmit = async (e)=>{
     e.preventDefault();
     const texte = main.querySelector("#ann-text").value.trim();
     if(!texte) return;
-    const target = main.querySelector("#ann-niveau").value;
-    const { error } = await sb.from("announcements").insert({
+    const picked = [...main.querySelectorAll("#ann-targets input:checked")].map(i=>i.value);
+    if(!picked.length){ main.querySelector("#ann-msg").innerHTML = `<div class="auth-error">Choisis au moins un destinataire (Tous, un niveau ou un groupe).</div>`; return; }
+    const exp = main.querySelector("#ann-exp").value || null;
+    const rows = (picked.includes("all") ? ["all"] : picked).map(t=>({
       texte,
-      niveau: target.startsWith("n:") ? target.slice(2) : null,
-      group_id: target.startsWith("g:") ? target.slice(2) : null,
-      expire_le: main.querySelector("#ann-exp").value || null,
-    });
+      niveau: t.startsWith("n:") ? t.slice(2) : null,
+      group_id: t.startsWith("g:") ? t.slice(2) : null,
+      expire_le: exp,
+    }));
+    const { error } = await sb.from("announcements").insert(rows);
     if(error){ main.querySelector("#ann-msg").innerHTML = `<div class="auth-error">${esc(error.message)}</div>`; return; }
     renderPage();
   };
