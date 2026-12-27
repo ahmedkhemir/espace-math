@@ -2187,9 +2187,10 @@ const RES_CATS = [
   { id:"correction", label:"Corrections", icon:"✅", core:true },
   { id:"cours",      label:"Cours",       icon:"📚", core:false },
 ];
+const CHAP_CATS = ["serie","correction"];   // dossiers classés par chapitre
 function chapterOptionsHTML(resources, niveau){
   const set = new Set();
-  (resources||[]).forEach(r=>{ if(r.categorie==="serie" && r.chapitre && (!niveau || r.niveau===niveau)) set.add(r.chapitre); });
+  (resources||[]).forEach(r=>{ if(CHAP_CATS.includes(r.categorie) && r.chapitre && (!niveau || r.niveau===niveau)) set.add(r.chapitre); });
   return [...set].sort((x,y)=>x.localeCompare(y,"fr")).map(c=>`<option value="${esc(c)}"></option>`).join("");
 }
 
@@ -2241,11 +2242,11 @@ async function renderResources(main, isProf){
       if(!list.length && !(isProf && cat.core)) return "";
       let inner;
       if(!list.length){ inner = `<div class="res-empty">Aucun document pour l'instant.</div>`; }
-      else if(cat.id === "serie"){
+      else if(CHAP_CATS.includes(cat.id)){
         const byChap = {};
         list.forEach(r=>{ const c = (r.chapitre||"").trim() || "Sans chapitre"; (byChap[c] = byChap[c] || []).push(r); });
         const chaps = Object.keys(byChap).sort((x,y)=> x==="Sans chapitre" ? 1 : y==="Sans chapitre" ? -1 : x.localeCompare(y,"fr"));
-        inner = chaps.map(c=> folder(`${nv}|serie|${c}`, "📂", c, byChap[c].length, byChap[c].sort(natural).map(rowHTML).join(""), false, "res-folder res-sub")).join("");
+        inner = chaps.map(c=> folder(`${nv}|${cat.id}|${c}`, "📂", c, byChap[c].length, byChap[c].sort(natural).map(rowHTML).join(""), false, "res-folder res-sub")).join("");
       } else {
         inner = list.sort(natural).map(rowHTML).join("");
       }
@@ -2255,7 +2256,7 @@ async function renderResources(main, isProf){
 
   main.innerHTML = `
     <div class="page-head">
-      <div><h1>Ressources</h1><div class="page-sub">Classées en dossiers : séries (par chapitre), devoirs et corrections</div></div>
+      <div><h1>Ressources</h1><div class="page-sub">Classées en dossiers : séries et corrections (par chapitre), devoirs</div></div>
       ${isProf ? `<button class="btn btn-primary" id="add-resource" style="width:auto;">+ Ajouter une ressource</button>` : ``}
     </div>
     ${groupKeys.length===0 ? `<div class="panel"><div class="empty-state">Aucune ressource disponible.</div></div>` :
@@ -2313,14 +2314,14 @@ function dossierFieldsHTML(cat, chap){
   return `
     <div class="field"><label>Dossier</label>
       <select id="r-cat">${RES_CATS.map(c=>`<option value="${c.id}" ${c.id===cat?'selected':''}>${c.icon} ${c.label}</option>`).join("")}</select></div>
-    <div class="field" id="chap-field"><label>Chapitre (pour les séries)</label>
+    <div class="field" id="chap-field"><label>Chapitre (séries et corrections)</label>
       <input id="r-chap" list="chap-list" placeholder="Ex : Limites et continuité" value="${esc(chap||"")}" maxlength="60" autocomplete="off">
       <datalist id="chap-list"></datalist>
       <div style="color:var(--chalk-dim); font-size:.78rem; margin-top:4px;">Choisis un chapitre déjà créé dans la liste, ou écris-en un nouveau.</div></div>`;
 }
 function bindDossierFields(modal, resources, getNiveau){
   const cat = modal.querySelector("#r-cat"), chapField = modal.querySelector("#chap-field"), dl = modal.querySelector("#chap-list");
-  const refresh = ()=>{ chapField.style.display = cat.value === "serie" ? "block" : "none"; dl.innerHTML = chapterOptionsHTML(resources, getNiveau()); };
+  const refresh = ()=>{ chapField.style.display = CHAP_CATS.includes(cat.value) ? "block" : "none"; dl.innerHTML = chapterOptionsHTML(resources, getNiveau()); };
   cat.onchange = refresh; refresh();
   return refresh;
 }
@@ -2392,7 +2393,7 @@ function openResourceForm(resources){
       filiere: ni ? ni.filiere : null,
       matiere: modal.querySelector("#r-matiere").value.trim(),
       categorie,
-      chapitre: categorie === "serie" && chap ? chap : null,
+      chapitre: CHAP_CATS.includes(categorie) && chap ? chap : null,
     });
     if(error){ alert("Erreur : " + error.message); return; }
     modal.remove();
@@ -2423,7 +2424,7 @@ function openResourceEdit(r, resources){
     const { error } = await sb.from("course_resources").update({
       titre: modal.querySelector("#e-titre").value.trim(),
       description: modal.querySelector("#e-desc").value.trim(),
-      categorie, chapitre: categorie === "serie" && chap ? chap : null,
+      categorie, chapitre: CHAP_CATS.includes(categorie) && chap ? chap : null,
       visible: modal.querySelector("#e-visible").checked,
     }).eq("id", r.id);
     if(error){ alert("Erreur : " + error.message); return; }
