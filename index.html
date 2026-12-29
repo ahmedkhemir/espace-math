@@ -1705,16 +1705,19 @@ async function openQuickPaymentForm(student){
     e.preventDefault();
     const n = parseInt(inSeances.value, 10);
     if(!n || n < 1){ alert("Indique le nombre de séances payées."); return; }
-    await sb.from("payments").insert({
+    const { data: newPay } = await sb.from("payments").insert({
       student_id: student.id,
       montant: inMontant.value,
       date_paiement: modal.querySelector("#qp-date").value,
       periode_couverte: n + " séance" + (n>1?"s":""),
       statut: "paye",
-    });
+    }).select().single();
     await sb.from("students").update({ seances_non_payees: count - n }).eq("id", student.id);
     modal.remove();
     renderPage();
+    if(newPay && confirm("Paiement enregistré ✅\n\nTélécharger le reçu PDF de " + student.full_name + " ?")){
+      downloadReceipt(newPay, student, "").catch(e=> alert("Reçu impossible : " + e.message));
+    }
   };
 }
 
@@ -2260,9 +2263,172 @@ function openSessionForm(students, session){
 /* ============================================================
    PAIEMENTS (prof)
    ============================================================ */
+/* ============================================================
+   REÇU DE PAIEMENT (PDF) — comme un reçu de société
+   ============================================================ */
+function loadJsPDF(){
+  if(window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+  return new Promise((resolve, reject)=>{
+    const sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+    sc.onload = ()=> (window.jspdf && window.jspdf.jsPDF) ? resolve(window.jspdf.jsPDF) : reject(new Error("PDF indisponible"));
+    sc.onerror = ()=> reject(new Error("Impossible de charger le module PDF (vérifie la connexion internet)."));
+    document.head.appendChild(sc);
+  });
+}
+// 1234 -> "mille deux cent trente-quatre"
+function nombreEnLettres(n){
+  n = Math.floor(Math.abs(n));
+  if(n === 0) return "zéro";
+  const U = ["","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"];
+  const T = ["","","vingt","trente","quarante","cinquante","soixante"];
+  function sous100(x, fin){           // fin = vrai si rien ne suit (accord de "vingt")
+    if(x < 20) return U[x];
+    const d = Math.floor(x/10), u = x % 10;
+    if(d === 7 || d === 9){
+      const base = d === 7 ? "soixante" : "quatre-vingt";
+      const r = 10 + u;
+      if(d === 7) return base + (u === 1 ? " et " : "-") + U[r];
+      return base + "-" + U[r];
+    }
+    if(d === 8) return u === 0 ? (fin ? "quatre-vingts" : "quatre-vingt") : "quatre-vingt-" + U[u];
+    return T[d] + (u === 0 ? "" : (u === 1 ? " et un" : "-" + U[u]));
+  }
+  function sous1000(x, fin){
+    const c = Math.floor(x/100), r = x % 100;
+    let out = "";
+    if(c > 0){
+      out = (c === 1 ? "cent" : U[c] + " cent");
+      if(r === 0 && c > 1 && fin) out += "s";
+      if(r > 0) out += " ";
+    }
+    if(r > 0) out += sous100(r, fin);
+    return out;
+  }
+  const mil = Math.floor(n/1000), rest = n % 1000;
+  let out = "";
+  if(mil > 0) out += (mil === 1 ? "mille" : sous1000(mil, false) + " mille");
+  if(rest > 0) out += (out ? " " : "") + sous1000(rest, true);
+  return out;
+}
+function montantEnLettres(m){
+  const total = Math.round(Number(m) * 1000);             // en millimes
+  const dt = Math.floor(total / 1000), mil = total % 1000;
+  let t = nombreEnLettres(dt) + " dinar" + (dt > 1 ? "s" : "");
+  if(mil > 0) t += " et " + nombreEnLettres(mil) + " millime" + (mil > 1 ? "s" : "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+async function downloadReceipt(payment, student, groupName){
+  const JsPDF = await loadJsPDF();
+  const doc = new JsPDF({ unit:"mm", format:"a4" });
+  const W = 210, M = 16;
+  const green = [14,90,74], teal = [14,143,115], gold = [225,166,38], dark = [28,40,36], grey = [105,118,113], line = [214,222,218];
+  const money = (v)=> Number(v).toFixed(2).replace(".", ",") + " DT";
+  const dstr = (d)=> { const x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString("fr-FR"); };
+  const n = parseInt(String(payment.periode_couverte||"").match(/\d+/)?.[0] || "", 10) || null;
+  const montant = Number(payment.montant) || 0;
+  const dd = String(payment.date_paiement||"").replace(/-/g,"").slice(0,8) || "00000000";
+  const numero = "REC-" + dd + "-" + String(payment.id||"0000").replace(/-/g,"").slice(0,4).toUpperCase();
+  const paid = payment.statut === "paye";
+
+  // bandeau
+  doc.setFillColor(...green); doc.rect(0, 0, W, 42, "F");
+  doc.setFillColor(...gold); doc.rect(0, 42, W, 1.6, "F");
+  doc.setFillColor(...gold); doc.roundedRect(M, 11, 20, 20, 4, 4, "F");
+  doc.setTextColor(...green); doc.setFont("helvetica","bold"); doc.setFontSize(15); doc.text("EM", M+10, 24, { align:"center" });
+  doc.setTextColor(255,255,255); doc.setFontSize(22); doc.text("Espace Maths", M+26, 20);
+  doc.setFont("helvetica","normal"); doc.setFontSize(10);
+  doc.text("Cours de mathématiques — Ahmed Khemir", M+26, 27);
+  doc.text("Korba, Tunisie", M+26, 32.5);
+  doc.text("khemirahmed@yahoo.com", M+26, 38);
+  doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(...gold);
+  doc.text("REÇU DE PAIEMENT", W-M, 17, { align:"right" });
+  doc.setTextColor(255,255,255); doc.setFontSize(12); doc.text(numero, W-M, 25, { align:"right" });
+  doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.text("Date : " + dstr(payment.date_paiement), W-M, 31, { align:"right" });
+
+  // bloc élève
+  let y = 56;
+  doc.setDrawColor(...line); doc.setFillColor(247,250,248);
+  doc.roundedRect(M, y, W-2*M, 34, 3, 3, "FD");
+  doc.setTextColor(...grey); doc.setFont("helvetica","bold"); doc.setFontSize(8.5);
+  doc.text("REÇU DE", M+6, y+8);
+  doc.setTextColor(...dark); doc.setFontSize(15); doc.text(String(student.full_name||"—"), M+6, y+17);
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(...grey);
+  const info = [student.niveau, groupName ? "Groupe : " + groupName : "", student.telephone ? "Tél. " + student.telephone : ""].filter(Boolean).join("   •   ");
+  doc.text(info, M+6, y+25, { maxWidth: W-2*M-12 });
+
+  // tableau
+  y = 100;
+  doc.setFillColor(...green); doc.rect(M, y, W-2*M, 9, "F");
+  doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+  doc.text("DÉSIGNATION", M+4, y+6);
+  doc.text("SÉANCES", 118, y+6, { align:"center" });
+  doc.text("PRIX / SÉANCE", 148, y+6, { align:"center" });
+  doc.text("MONTANT", W-M-4, y+6, { align:"right" });
+  y += 9;
+  doc.setFillColor(252,253,252); doc.rect(M, y, W-2*M, 16, "F");
+  doc.setDrawColor(...line); doc.line(M, y+16, W-M, y+16);
+  doc.setTextColor(...dark); doc.setFont("helvetica","bold"); doc.setFontSize(10.5);
+  doc.text("Cours de mathématiques", M+4, y+7);
+  doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...grey);
+  doc.text(String(student.niveau||""), M+4, y+12.5, { maxWidth: 75 });
+  doc.setFontSize(10.5); doc.setTextColor(...dark);
+  doc.text(n ? String(n) : "—", 118, y+9.5, { align:"center" });
+  doc.text(n ? money(montant / n) : "—", 148, y+9.5, { align:"center" });
+  doc.setFont("helvetica","bold"); doc.text(money(montant), W-M-4, y+9.5, { align:"right" });
+  y += 16;
+
+  // total
+  y += 10;
+  doc.setFillColor(...teal); doc.roundedRect(W-M-82, y, 82, 16, 3, 3, "F");
+  doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(9);
+  doc.text(paid ? "TOTAL PAYÉ" : "TOTAL", W-M-76, y+6.5);
+  doc.setFontSize(16); doc.text(money(montant), W-M-6, y+12.5, { align:"right" });
+  doc.setTextColor(...grey); doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+  doc.text("Arrêté le présent reçu à la somme de :", M, y+6);
+  doc.setTextColor(...dark); doc.setFont("helvetica","bolditalic"); doc.setFontSize(11);
+  doc.text(montantEnLettres(montant) + ".", M, y+13, { maxWidth: W-2*M-88 });
+
+  // tampon statut
+  const label = paid ? "PAYÉ" : (payment.statut === "en_retard" ? "EN RETARD" : "EN ATTENTE");
+  const col = paid ? [20,140,95] : (payment.statut === "en_retard" ? [190,60,45] : [200,130,20]);
+  doc.setDrawColor(...col); doc.setTextColor(...col); doc.setLineWidth(1);
+  doc.setFont("helvetica","bold"); doc.setFontSize(22);
+  doc.saveGraphicsState && doc.saveGraphicsState();
+  try{ doc.setGState && doc.setGState(new doc.GState({ opacity:.85 })); }catch(_){}
+  doc.roundedRect(M+2, y+34, 46, 16, 3, 3, "S");
+  doc.text(label, M+25, y+45, { align:"center" });
+  doc.restoreGraphicsState && doc.restoreGraphicsState();
+
+  // détails
+  y += 60;
+  doc.setTextColor(...dark); doc.setFont("helvetica","normal"); doc.setFontSize(10);
+  const rows = [["Date du paiement", dstr(payment.date_paiement)], ["Séances réglées", n ? String(n) : (payment.periode_couverte || "—")], ["Référence", numero]];
+  rows.forEach((r,i)=>{ doc.setTextColor(...grey); doc.text(r[0], M, y + i*7); doc.setTextColor(...dark); doc.setFont("helvetica","bold"); doc.text(r[1], M+42, y + i*7); doc.setFont("helvetica","normal"); });
+
+  // signature
+  doc.setTextColor(...grey); doc.setFontSize(9.5); doc.text("Le professeur", W-M-50, y, { align:"left" });
+  doc.setDrawColor(...dark); doc.setLineWidth(.3); doc.line(W-M-56, y+22, W-M, y+22);
+  doc.setTextColor(...dark); doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.text("Ahmed Khemir", W-M-28, y+28, { align:"center" });
+
+  // pied de page
+  doc.setDrawColor(...gold); doc.setLineWidth(.8); doc.line(M, 276, W-M, 276);
+  doc.setTextColor(...grey); doc.setFont("helvetica","normal"); doc.setFontSize(8.5);
+  doc.text("Merci de votre confiance.  Ce reçu atteste du paiement des séances indiquées ci-dessus.", W/2, 282, { align:"center" });
+  doc.text("Espace Maths — Ahmed Khemir — Korba, Tunisie — khemirahmed@yahoo.com", W/2, 287, { align:"center" });
+
+  const safe = String(student.full_name||"eleve").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  doc.save(`Recu-${safe}-${String(payment.date_paiement||"").slice(0,10)}.pdf`);
+}
+async function receiptClick(btn, payment, student, groupName){
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "⏳";
+  try{ await downloadReceipt(payment, student, groupName); btn.textContent = "✓"; setTimeout(()=>{ btn.textContent = old; btn.disabled = false; }, 1800); }
+  catch(e){ alert("Reçu impossible : " + e.message); btn.textContent = old; btn.disabled = false; }
+}
+
 async function renderPayments(main){
   const [{data:payments}, {data:students}] = await Promise.all([
-    sb.from("payments").select("*, students(full_name)").order("date_paiement", {ascending:false}),
+    sb.from("payments").select("*, students(full_name, niveau, telephone, group_id)").order("date_paiement", {ascending:false}),
     sb.from("students").select("id, full_name, niveau").order("full_name"),
   ]);
   main.innerHTML = `
@@ -2283,6 +2449,7 @@ async function renderPayments(main){
               <td>${p.periode_couverte || '—'}</td>
               <td><span class="tag ${p.statut==='paye'?'tag-ok':p.statut==='en_attente'?'tag-warn':'tag-bad'}">${p.statut.replace('_',' ')}</span></td>
               <td style="text-align:right; white-space:nowrap;">
+                <button class="icon-btn" data-receipt="${p.id}" title="Télécharger le reçu PDF">🧾 Reçu</button>
                 <button class="icon-btn" data-edit-pay="${p.id}" title="Modifier">✎</button>
                 <span style="display:inline-block; width:14px;"></span><button class="icon-btn" data-del-pay="${p.id}" title="Supprimer" style="color:var(--danger);">✕</button>
               </td>
@@ -2291,6 +2458,10 @@ async function renderPayments(main){
       </table>`}
     </div>
   `;
+  document.querySelectorAll("[data-receipt]").forEach(b=> b.onclick = ()=>{
+    const p = payments.find(x=>x.id===b.dataset.receipt); if(!p) return;
+    receiptClick(b, p, p.students || { full_name:"—" }, "");
+  });
   document.getElementById("add-payment").onclick = () => openPaymentForm(students);
   document.querySelectorAll("[data-edit-pay]").forEach(b=> b.onclick = ()=> openPaymentForm(students, payments.find(p=>p.id===b.dataset.editPay)));
   document.querySelectorAll("[data-del-pay]").forEach(b=> b.onclick = async ()=>{
@@ -2805,9 +2976,12 @@ async function renderMyPayments(main){
     <div class="page-head"><div><h1>Mes paiements</h1></div></div>
     <div class="panel">
       ${(!payments||payments.length===0)?`<div class="empty-state">Aucun paiement enregistré.</div>`:`
-      <table><thead><tr><th>Montant</th><th>Date</th><th>Période</th><th>Statut</th></tr></thead>
-      <tbody>${payments.map(p=>`<tr><td>${fmtMoney(p.montant)}</td><td>${fmtDate(p.date_paiement)}</td><td>${p.periode_couverte||'—'}</td><td><span class="tag ${p.statut==='paye'?'tag-ok':'tag-warn'}">${p.statut}</span></td></tr>`).join("")}</tbody></table>`}
+      <table><thead><tr><th>Montant</th><th>Date</th><th>Période</th><th>Statut</th><th>Reçu</th></tr></thead>
+      <tbody>${payments.map(p=>`<tr><td>${fmtMoney(p.montant)}</td><td>${fmtDate(p.date_paiement)}</td><td>${p.periode_couverte||'—'}</td><td><span class="tag ${p.statut==='paye'?'tag-ok':'tag-warn'}">${p.statut}</span></td><td>${p.statut==='paye' ? `<button class="icon-btn" data-receipt="${p.id}" title="Télécharger le reçu PDF">🧾 PDF</button>` : ""}</td></tr>`).join("")}</tbody></table>`}
     </div>`;
+  main.querySelectorAll("[data-receipt]").forEach(b=> b.onclick = ()=>{
+    const p = payments.find(x=>x.id===b.dataset.receipt); if(p) receiptClick(b, p, me, "");
+  });
 }
 
 /* ============================================================ */
