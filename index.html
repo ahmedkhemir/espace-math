@@ -355,6 +355,51 @@
   .tg-niv{ margin-bottom:4px; } .tg-grps{ margin-left:28px; border-left:3px solid rgba(14,143,115,.25); padding-left:10px; }
   .tg-grps .tg-opt{ font-weight:500; }
   .ann-sec{ margin-bottom:10px; }
+  /* --- messages prof (style Messenger) --- */
+  .inbox{ display:grid; grid-template-columns:340px minmax(0,1fr); height:calc(100vh - 190px); height:calc(100dvh - 190px); min-height:460px; background:#fff; border:1px solid rgba(14,90,74,.18); border-radius:18px; overflow:hidden; box-shadow:0 6px 24px rgba(14,90,74,.08); }
+  .inbox-list{ border-right:1px solid rgba(14,90,74,.12); display:flex; flex-direction:column; min-height:0; background:#fff; }
+  .inbox-top{ padding:12px; border-bottom:1px solid rgba(14,90,74,.1); }
+  .inbox-top input{ width:100%; padding:10px 14px; border-radius:22px; border:1.5px solid rgba(14,90,74,.18); background:#F3F6F4; font-size:.95rem; outline:none; }
+  .inbox-top input:focus{ border-color:var(--teal); background:#fff; }
+  .inbox-tabs{ display:flex; gap:8px; margin-top:10px; }
+  .inbox-tabs button{ border:none; background:#EEF3F0; color:var(--chalk); padding:6px 14px; border-radius:16px; font-weight:600; font-size:.85rem; cursor:pointer; }
+  .inbox-tabs button.on{ background:var(--teal); color:#fff; }
+  .inbox-items{ flex:1; overflow-y:auto; }
+  .inbox-empty{ padding:30px 18px; text-align:center; color:var(--chalk-dim); }
+  .conv{ display:flex; align-items:center; gap:12px; width:100%; padding:10px 14px; border:none; background:transparent; text-align:left; cursor:pointer; font:inherit; color:inherit; border-bottom:1px solid rgba(14,90,74,.06); }
+  .conv:hover{ background:rgba(14,143,115,.06); } .conv.active{ background:rgba(14,143,115,.14); }
+  .conv .avatar{ flex:none; }
+  .cv-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .cv-name{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cv-prev{ font-size:.85rem; color:var(--chalk-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .conv.unread .cv-name{ font-weight:800; } .conv.unread .cv-prev{ color:var(--chalk); font-weight:700; }
+  .cv-meta{ display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex:none; }
+  .cv-time{ font-size:.72rem; color:var(--chalk-dim); }
+  .cv-badge{ background:var(--teal); color:#fff; border-radius:11px; min-width:22px; height:22px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:700; }
+  .inbox-pane{ display:flex; flex-direction:column; min-height:0; min-width:0; background:#FAF8F0; }
+  .pane-head{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:#fff; border-bottom:1px solid rgba(14,90,74,.12); }
+  .ph-main{ display:flex; flex-direction:column; min-width:0; } .ph-main small{ color:var(--chalk-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pane-back{ display:none; border:none; background:#EEF3F0; width:38px; height:38px; border-radius:50%; font-size:1.2rem; cursor:pointer; color:var(--chalk); }
+  .pane-msgs{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:14px 14px 8px; min-height:0; }
+  .pane-form{ display:flex; gap:8px; padding:10px 12px; background:#fff; border-top:1px solid rgba(14,90,74,.12); }
+  .pane-form input{ flex:1; padding:11px 16px; border-radius:22px; border:1.5px solid rgba(14,90,74,.2); background:#F3F6F4; font-size:1rem; outline:none; min-width:0; }
+  .pane-form input:focus{ border-color:var(--teal); background:#fff; }
+  .inbox-none{ margin:auto; text-align:center; color:var(--chalk-dim); line-height:1.6; }
+  @media (max-width:760px){
+    .inbox{ grid-template-columns:minmax(0,1fr); height:calc(100vh - 170px); height:calc(100dvh - 170px); border-radius:14px; max-width:100%; }
+    .inbox-list, .inbox-pane{ min-width:0; width:100%; }
+    .inbox .inbox-pane{ display:none; } .inbox.has-sel .inbox-list{ display:none; } .inbox.has-sel .inbox-pane{ display:flex; }
+    .pane-back{ display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  }
+  /* --- réactions aux messages --- */
+  .rx-btn{ border:none; background:transparent; opacity:.3; font-size:1.05rem; cursor:pointer; align-self:center; padding:4px; color:var(--chalk); flex:none; }
+  .msg-row:hover .rx-btn, .rx-btn:focus{ opacity:1; }
+  .rx-row{ display:flex; gap:4px; flex-wrap:wrap; margin-top:5px; }
+  .rx-chip{ background:#fff; color:#222; border:1px solid rgba(0,0,0,.14); border-radius:12px; padding:0 8px; font-size:.9rem; line-height:1.55; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .rx-chip.mine{ border-color:var(--teal); background:#DDF3EC; }
+  .rx-pop{ position:fixed; z-index:9999; background:#fff; border-radius:26px; padding:5px 8px; display:flex; gap:2px; box-shadow:0 6px 24px rgba(0,0,0,.28); }
+  .rx-pop button{ border:none; background:transparent; font-size:1.7rem; padding:2px 5px; border-radius:50%; cursor:pointer; transition:transform .12s; line-height:1.2; }
+  .rx-pop button:hover, .rx-pop button.on{ transform:scale(1.28); background:rgba(14,143,115,.14); }
   /* --- groupes d'élèves --- */
   .grp-tag{ display:inline-block; margin-top:3px; font-size:.7rem; font-weight:700; color:#fff; background:var(--green); border-radius:20px; padding:1px 8px; width:fit-content; }
   tr.grp-head td{ background:rgba(14,90,74,.09); color:var(--green); font-weight:800; font-size:.82rem; padding:6px 12px; letter-spacing:.02em; }
@@ -695,6 +740,7 @@ async function logout(){
 const NAV_PROF = [
   {id:"dashboard", label:"Tableau de bord", icon:"📊"},
   {id:"students", label:"Élèves", icon:"🎓"},
+  {id:"messages", label:"Messages", icon:"💬"},
   {id:"sessions", label:"Séances", icon:"⏱️"},
   {id:"payments", label:"Paiements", icon:"💳"},
   {id:"groups", label:"Groupes", icon:"👥"},
@@ -749,7 +795,7 @@ async function renderShell(){
 
 async function updateNavBadges(isProf){
   const { data: unread } = await sb.from("chat_messages").select("student_id, sender").eq("sender", isProf ? "eleve" : "prof").eq("read", false);
-  const badge = document.querySelector(isProf ? '[data-badge="students"]' : '[data-badge="messages"]');
+  const badge = document.querySelector('[data-badge="messages"]');
   if(!badge || !unread) return;
   if(unread.length>0){ badge.textContent = unread.length; badge.style.display = "inline-block"; }
   else { badge.style.display = "none"; }
@@ -791,7 +837,7 @@ function syncPushIfGranted(){
 function handleOpenChat(studentId){
   if(!state.profile) return;
   if(state.profile.role === "prof"){
-    if(studentId) sb.from("students").select("*").eq("id", studentId).maybeSingle().then(({data})=>{ if(data) openChatModal(data, true); });
+    if(studentId){ state.inboxSel = studentId; state.route = "messages"; render(); }
   } else { state.route = "messages"; render(); }
 }
 if("serviceWorker" in navigator){
@@ -834,7 +880,7 @@ async function notifyIncoming(m){
   const preview = String(m.content||"").slice(0, 90);
   beep(); try{ navigator.vibrate && navigator.vibrate([120,60,120]); }catch(_){}
   showToast("Nouveau message de " + from, preview, async ()=>{
-    if(isProf){ const { data: st } = await sb.from("students").select("*").eq("id", m.student_id).maybeSingle(); if(st) openChatModal(st, true); }
+    if(isProf){ state.inboxSel = m.student_id; state.route = "messages"; render(); }
     else { state.route = "messages"; render(); }
   });
   if(document.hidden && !state.pushOn && "Notification" in window && Notification.permission === "granted"){
@@ -913,6 +959,7 @@ async function renderPage(){
     if(isProf && state.route === "payments") return renderPayments(main);
     if(isProf && state.route === "groups") return renderGroups(main);
     if(isProf && state.route === "announcements") return renderAnnouncements(main);
+    if(isProf && state.route === "messages") return renderProfInbox(main);
     if(!isProf && state.route === "profile") return renderMyProfile(main);
     if(state.route === "resources") return renderResources(main, isProf);
     if(isProf && state.route === "planning") return renderPlanning(main);
@@ -1681,6 +1728,8 @@ function mountChat(box, form, input, student, isProfSide){
   let msgs = [];            // messages confirmés
   let pending = [];         // messages en cours d'envoi / échoués
   let lastTs = null, stopped = false, chan = null, timer = null;
+  let reacts = {};          // message_id -> { prof:"❤️", eleve:"👍" }
+  const RX = ["❤️","👍","😂","😮","😢","🙏"];
   state.openChat = student.id;
 
   const hhmm = (d)=> new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -1689,6 +1738,58 @@ function mountChat(box, form, input, student, isProfSide){
   if(isProfSide && student.profile_id){
     sb.from("profiles").select("avatar_url").eq("id", student.profile_id).maybeSingle().then(r=>{ if(r && r.data){ studentAv = r.data.avatar_url; paint(); } });
   }
+  function rxChips(id){
+    const r = reacts[id]; if(!r) return "";
+    const by = {};
+    ["prof","eleve"].forEach(k=>{ if(r[k]) (by[r[k]] = by[r[k]] || []).push(k); });
+    const html = Object.keys(by).map(e=>`<button type="button" class="rx-chip ${by[e].includes(myRole)?'mine':''}" data-rxchip="${id}" data-emoji="${e}" title="${by[e].map(k=>k==='prof'?'Prof':student.full_name).join(', ')}">${e}${by[e].length>1?` ${by[e].length}`:""}</button>`).join("");
+    return html ? `<div class="rx-row">${html}</div>` : "";
+  }
+  async function loadReactions(){
+    if(stopped) return;
+    const { data, error } = await sb.from("message_reactions").select("message_id, reactor, emoji").eq("student_id", student.id);
+    if(error || !data) return;
+    const m = {}; data.forEach(r=>{ (m[r.message_id] = m[r.message_id] || {})[r.reactor] = r.emoji; });
+    if(JSON.stringify(m) !== JSON.stringify(reacts)){ reacts = m; paint(); }
+  }
+  async function react(id, emoji){
+    const cur = (reacts[id] || {})[myRole];
+    reacts[id] = Object.assign({}, reacts[id]);
+    if(cur === emoji){
+      delete reacts[id][myRole]; paint();
+      await sb.from("message_reactions").delete().eq("message_id", id).eq("reactor", myRole);
+    } else {
+      reacts[id][myRole] = emoji; paint();
+      const { error } = await sb.from("message_reactions").upsert({ message_id:id, student_id:student.id, reactor:myRole, emoji }, { onConflict:"message_id,reactor" });
+      if(error){ if(cur) reacts[id][myRole] = cur; else delete reacts[id][myRole]; paint(); }
+    }
+  }
+  function closePop(){ document.querySelectorAll(".rx-pop").forEach(x=>x.remove()); }
+  function openPop(id, anchor){
+    closePop();
+    const cur = (reacts[id] || {})[myRole];
+    const pop = document.createElement("div"); pop.className = "rx-pop";
+    pop.innerHTML = RX.map(e=>`<button type="button" class="${e===cur?'on':''}" data-e="${e}">${e}</button>`).join("");
+    document.body.appendChild(pop);
+    const r = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let left = Math.min(Math.max(8, r.left + r.width/2 - pw/2), window.innerWidth - pw - 8);
+    let top = r.top - ph - 8; if(top < 8) top = r.bottom + 8;
+    pop.style.left = left + "px"; pop.style.top = top + "px";
+    pop.querySelectorAll("button").forEach(b=> b.onclick = (ev)=>{ ev.stopPropagation(); closePop(); react(id, b.dataset.e); });
+    setTimeout(()=> document.addEventListener("click", closePop, { once:true }), 0);
+  }
+  // clic sur ☺ / sur une réaction ; double-clic ou appui long sur un message
+  box.addEventListener("click", (e)=>{
+    const chip = e.target.closest("[data-rxchip]");
+    if(chip){ e.stopPropagation(); const id = chip.dataset.rxchip, em = chip.dataset.emoji; react(id, em); return; }
+    const b = e.target.closest("[data-rxbtn]");
+    if(b){ e.stopPropagation(); openPop(b.dataset.rxbtn, b); }
+  });
+  box.addEventListener("dblclick", (e)=>{ const bb = e.target.closest("[data-mid]"); if(bb) openPop(bb.dataset.mid, bb); });
+  let lp = null;
+  box.addEventListener("touchstart", (e)=>{ const bb = e.target.closest("[data-mid]"); if(!bb) return; lp = setTimeout(()=>{ lp = null; openPop(bb.dataset.mid, bb); }, 450); }, { passive:true });
+  ["touchend","touchmove","touchcancel"].forEach(ev=> box.addEventListener(ev, ()=>{ if(lp){ clearTimeout(lp); lp = null; } }, { passive:true }));
+
   function bubble(m, st){
     const mine = m.sender === myRole;
     const fromProf = m.sender === "prof";
@@ -1696,7 +1797,9 @@ function mountChat(box, form, input, student, isProfSide){
     const av = fromProf ? avatarHTML(null, "Ahmed Khemir", 30)
              : avatarHTML(isProfSide ? studentAv : state.profile.avatar_url, student.full_name, 30);
     const status = st==="sending" ? " ⏳" : st==="failed" ? ` <a href="#" data-retry="${m.tmp}" style="color:#FFD2C9;font-weight:700;">❌ Échec — Réessayer</a>` : (mine && m.read ? " ✓✓" : mine ? " ✓" : "");
-    return `<div class="msg-row ${mine?'mine':'theirs'}">${mine?'':av}<div class="bub ${mine?'mine':'theirs'} ${fromProf?'from-prof':'from-eleve'}${st==='sending'?' sending':''}"><div class="bub-who">${esc(who)}</div><div class="bub-text">${esc(m.content)}</div><div class="bub-time">${hhmm(m.created_at)}${status}</div></div></div>`;
+    const real = !st && m.id && !String(m.id).startsWith("t");
+    const rxBtn = real ? `<button type="button" class="rx-btn" data-rxbtn="${m.id}" title="Réagir" aria-label="Réagir">☺</button>` : "";
+    return `<div class="msg-row ${mine?'mine':'theirs'}">${mine?rxBtn:av}<div class="bub ${mine?'mine':'theirs'} ${fromProf?'from-prof':'from-eleve'}${st==='sending'?' sending':''}" ${real?`data-mid="${m.id}"`:""}><div class="bub-who">${esc(who)}</div><div class="bub-text">${esc(m.content)}</div><div class="bub-time">${hhmm(m.created_at)}${status}</div>${real ? rxChips(m.id) : ""}</div>${mine?'':rxBtn}</div>`;
   }
   function paint(){
     if(stopped) return;
@@ -1711,6 +1814,7 @@ function mountChat(box, form, input, student, isProfSide){
       msgs.forEach(m=>{ if(m.sender===otherRole) m.read = true; });
       await sb.from("chat_messages").update({ read: true }).eq("student_id", student.id).eq("sender", otherRole).eq("read", false);
       if(typeof updateNavBadges === "function") refreshBadges();
+      if(state.inboxRefresh) state.inboxRefresh();
     }
   }
   function add(m){
@@ -1740,7 +1844,7 @@ function mountChat(box, form, input, student, isProfSide){
     if(ch) paint();
   }
   function stop(){
-    stopped = true; clearInterval(timer);
+    stopped = true; clearInterval(timer); document.querySelectorAll(".rx-pop").forEach(x=>x.remove());
     if(state.openChat === student.id) state.openChat = null;
     if(chan){ try{ sb.removeChannel(chan); }catch(_){} chan = null; }
   }
@@ -1754,6 +1858,7 @@ function mountChat(box, form, input, student, isProfSide){
     if(error || !data){ item.state = "failed"; paint(); return; }
     pending = pending.filter(x=>x!==item);
     add(data); paint();
+    if(state.inboxRefresh) state.inboxRefresh();
   }
 
   form.onsubmit = (e)=>{
@@ -1771,7 +1876,7 @@ function mountChat(box, form, input, student, isProfSide){
     if(error){ box.innerHTML = `<div class="auth-error">Impossible de charger les messages. <a href="#" id="chat-retry">Réessayer</a></div>`;
       const r = box.querySelector("#chat-retry"); if(r) r.onclick = (e)=>{ e.preventDefault(); stop(); mountChat(box, form, input, student, isProfSide); }; return; }
     msgs = data || []; lastTs = msgs.length ? msgs[msgs.length-1].created_at : null;
-    paint(); markRead();
+    paint(); markRead(); loadReactions();
   })();
 
   // 2) instantané : Realtime
@@ -1782,11 +1887,12 @@ function mountChat(box, form, input, student, isProfSide){
         if(add(payload.new)){ paint(); if(payload.new.sender===otherRole) markRead(); }
       })
       .on("postgres_changes", { event:"UPDATE", schema:"public", table:"chat_messages", filter:`student_id=eq.${student.id}` }, ()=>{ if(!stopped) refreshReadFlags(); })
+      .on("postgres_changes", { event:"*", schema:"public", table:"message_reactions", filter:`student_id=eq.${student.id}` }, ()=>{ if(!stopped) loadReactions(); })
       .subscribe();
   }catch(_){ chan = null; }
 
   // 3) filet de sécurité : vérifie toutes les 4 s (au cas où le temps réel serait coupé), et au retour sur l'onglet
-  timer = setInterval(()=>{ if(!document.hidden){ fetchNew(); refreshReadFlags(); } }, 4000);
+  timer = setInterval(()=>{ if(!document.hidden){ fetchNew(); refreshReadFlags(); loadReactions(); } }, 4000);
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && !stopped) fetchNew(); });
   return { stop };
 }
@@ -1821,6 +1927,152 @@ async function renderMyMessages(main){
     </div>
   `;
   mountChat(document.getElementById("chat-messages"), document.getElementById("chat-form"), document.getElementById("chat-input"), me, false);
+}
+
+
+/* ============================================================
+   MESSAGES DU PROF — boîte de réception style Messenger
+   ============================================================ */
+function inboxTime(d){
+  const t = new Date(d), n = new Date();
+  if(t.toDateString() === n.toDateString()) return t.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  const y = new Date(n); y.setDate(n.getDate()-1);
+  if(t.toDateString() === y.toDateString()) return "Hier";
+  if(n - t < 6*864e5) return t.toLocaleDateString("fr-FR",{weekday:"short"});
+  return t.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"});
+}
+async function renderProfInbox(main){
+  if(state.inboxChat){ try{ state.inboxChat.stop(); }catch(_){} state.inboxChat = null; }
+  const { data: students, error: e1 } = await sb.from("students").select("*").order("full_name");
+  if(e1) throw e1;
+  const { data: groups } = await sb.from("student_groups").select("id, name");
+  const gName = {}; (groups||[]).forEach(g=> gName[g.id] = g.name);
+  const pids = (students||[]).map(s=>s.profile_id).filter(Boolean);
+  const avMap = {};
+  if(pids.length){ const { data: pr } = await sb.from("profiles").select("id, avatar_url").in("id", pids); (pr||[]).forEach(p=> avMap[p.id] = p.avatar_url); }
+  const byId = {}; (students||[]).forEach(s=> byId[s.id] = s);
+
+  let convs = {};   // student_id -> { last, unread }
+  async function loadConvs(){
+    const { data: msgs } = await sb.from("chat_messages").select("student_id, sender, content, created_at, read").order("created_at", {ascending:false}).limit(1500);
+    const c = {};
+    (msgs||[]).forEach(m=>{
+      const x = c[m.student_id] || (c[m.student_id] = { last:m, unread:0 });
+      if(m.sender === "eleve" && !m.read) x.unread++;
+    });
+    convs = c;
+  }
+  await loadConvs();
+
+  let filter = state.inboxFilter || "all", query = "";
+  let sel = state.inboxSel && byId[state.inboxSel] ? state.inboxSel : null;
+
+  main.innerHTML = `
+    <div class="page-head"><div><h1>Messages</h1><div class="page-sub">Toutes tes discussions avec les élèves</div></div></div>
+    <div class="inbox ${sel ? 'has-sel' : ''}" id="inbox">
+      <aside class="inbox-list">
+        <div class="inbox-top">
+          <input id="inbox-search" type="search" placeholder="🔍 Rechercher un élève…" autocomplete="off">
+          <div class="inbox-tabs">
+            <button type="button" data-f="all">Toutes</button>
+            <button type="button" data-f="unread">Non lues <span id="inbox-unread-n"></span></button>
+          </div>
+        </div>
+        <div class="inbox-items" id="inbox-items"></div>
+      </aside>
+      <section class="inbox-pane" id="inbox-pane"></section>
+    </div>`;
+  const root = main.querySelector("#inbox"), itemsEl = main.querySelector("#inbox-items"), pane = main.querySelector("#inbox-pane");
+
+  function paintList(){
+    const q = query.trim().toLowerCase();
+    let ids;
+    if(q){
+      ids = (students||[]).filter(s=> (s.full_name||"").toLowerCase().includes(q) || (s.niveau||"").toLowerCase().includes(q) || (gName[s.group_id]||"").toLowerCase().includes(q)).map(s=>s.id);
+    } else {
+      ids = Object.keys(convs).filter(id=> byId[id]);
+    }
+    if(filter === "unread") ids = ids.filter(id=> convs[id] && convs[id].unread > 0);
+    ids.sort((a,b)=>{
+      const ta = convs[a] ? new Date(convs[a].last.created_at).getTime() : 0;
+      const tb = convs[b] ? new Date(convs[b].last.created_at).getTime() : 0;
+      return tb - ta || byId[a].full_name.localeCompare(byId[b].full_name, "fr");
+    });
+    const totalUnread = Object.values(convs).reduce((n,c)=> n + c.unread, 0);
+    const un = main.querySelector("#inbox-unread-n"); if(un) un.textContent = totalUnread ? `(${totalUnread})` : "";
+    main.querySelectorAll(".inbox-tabs button").forEach(b=> b.classList.toggle("on", b.dataset.f === filter));
+    if(!ids.length){
+      itemsEl.innerHTML = `<div class="inbox-empty">${q ? "Aucun élève trouvé." : filter==="unread" ? "Aucun message non lu 🎉" : "Aucune discussion pour l'instant.<br><small>Cherche un élève ci-dessus pour lui écrire.</small>"}</div>`;
+      return;
+    }
+    itemsEl.innerHTML = ids.map(id=>{
+      const s = byId[id], c = convs[id];
+      const prev = c ? (c.last.sender === "prof" ? "Toi : " : "") + String(c.last.content||"").replace(/\s+/g," ") : "Aucun message — appuie pour écrire";
+      return `<button type="button" class="conv ${id===sel?'active':''} ${c&&c.unread?'unread':''}" data-id="${id}">
+        ${avatarHTML(avMap[s.profile_id], s.full_name, 48)}
+        <span class="cv-main"><span class="cv-name">${esc(s.full_name)}</span>
+          <span class="cv-prev">${esc(prev)}</span></span>
+        <span class="cv-meta">${c ? `<span class="cv-time">${inboxTime(c.last.created_at)}</span>` : ""}${c&&c.unread ? `<span class="cv-badge">${c.unread}</span>` : ""}</span>
+      </button>`;
+    }).join("");
+    itemsEl.querySelectorAll(".conv").forEach(b=> b.onclick = ()=> select(b.dataset.id));
+  }
+
+  function select(id){
+    if(state.inboxChat){ try{ state.inboxChat.stop(); }catch(_){} state.inboxChat = null; }
+    sel = id; state.inboxSel = id;
+    root.classList.toggle("has-sel", !!id);
+    paintPane(); paintList();
+  }
+  function paintPane(){
+    if(!sel){
+      pane.innerHTML = `<div class="inbox-none"><div style="font-size:3rem;">💬</div><div>Choisis une discussion<br><small>ou cherche un élève pour lui écrire</small></div></div>`;
+      return;
+    }
+    const s = byId[sel];
+    pane.innerHTML = `
+      <header class="pane-head">
+        <button type="button" class="pane-back" id="pane-back" aria-label="Retour">←</button>
+        ${avatarHTML(avMap[s.profile_id], s.full_name, 42)}
+        <div class="ph-main"><strong>${esc(s.full_name)}</strong>
+          <small>${esc(s.niveau||"")}${gName[s.group_id] ? " · 👥 " + esc(gName[s.group_id]) : ""}${s.telephone ? " · 📱 " + esc(s.telephone) : ""}</small></div>
+      </header>
+      <div id="chat-messages" class="pane-msgs"></div>
+      <form id="chat-form" class="pane-form">
+        <input id="chat-input" placeholder="Écris un message…" maxlength="2000" autocomplete="off">
+        <button type="submit" class="btn btn-primary" style="width:auto;">Envoyer</button>
+      </form>`;
+    pane.querySelector("#pane-back").onclick = ()=>{
+      if(state.inboxChat){ try{ state.inboxChat.stop(); }catch(_){} state.inboxChat = null; }
+      sel = null; state.inboxSel = null; root.classList.remove("has-sel"); paintPane(); paintList(); refreshBadges();
+    };
+    state.inboxChat = mountChat(pane.querySelector("#chat-messages"), pane.querySelector("#chat-form"), pane.querySelector("#chat-input"), s, true);
+    if(window.innerWidth > 760) setTimeout(()=>{ const i = pane.querySelector("#chat-input"); if(i) i.focus(); }, 60);
+  }
+
+  main.querySelector("#inbox-search").oninput = (e)=>{ query = e.target.value; paintList(); };
+  main.querySelectorAll(".inbox-tabs button").forEach(b=> b.onclick = ()=>{ filter = b.dataset.f; state.inboxFilter = filter; paintList(); });
+
+  // rafraîchit la liste (aperçu, heure, pastilles) sans toucher à la conversation ouverte
+  let rt = null;
+  async function refreshList(){
+    if(!document.body.contains(itemsEl)){ stopWatch(); return; }
+    await loadConvs();
+    if(sel && convs[sel]) convs[sel].unread = 0;   // la discussion ouverte est lue
+    paintList();
+  }
+  state.inboxRefresh = ()=>{ clearTimeout(rt); rt = setTimeout(refreshList, 250); };
+  let chan = null, timer = null;
+  function stopWatch(){ clearInterval(timer); if(chan){ try{ sb.removeChannel(chan); }catch(_){} chan = null; } if(state.inboxRefresh) state.inboxRefresh = null; }
+  try{
+    chan = sb.channel("inbox-" + Math.random().toString(36).slice(2,7))
+      .on("postgres_changes", { event:"*", schema:"public", table:"chat_messages" }, ()=> state.inboxRefresh && state.inboxRefresh())
+      .subscribe();
+  }catch(_){}
+  timer = setInterval(()=>{ if(!document.hidden) refreshList(); }, 8000);
+
+  paintList(); paintPane();
+  if(sel) refreshBadges();
 }
 
 async function openStudentForm(student){
